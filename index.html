@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI-Suche · Neuer Look</title>
+<meta name="claude:search" content="Klickbarer Prototyp einer KI-Suche mit Startseite, simulierter Spracheingabe und Chat-Verlauf. Man tippt eine Frage oder wählt einen Vorschlag und erhält eine Antwort mit Angebotskarten und Folgefragen. Dunkler Blauverlauf mit Glas-Flächen, leuchtender Kugel und Bildern in der Headline, für Desktop und Mobile.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#fff;--ink8:rgba(255,255,255,.8);--ink6:rgba(255,255,255,.62);--g8:rgba(255,255,255,.08);--g20:rgba(255,255,255,.18);--line:rgba(255,255,255,.2);--brand:#0072BA;--blue:#1352FF}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:17px/1.45 "Fira Sans","Meta Pro",system-ui,sans-serif;overflow-x:clip;background:linear-gradient(180deg,#040A24 0%,#08206E 55%,#0B3BD1 100%) fixed}
+.bg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.bg i{position:absolute;border-radius:50%;filter:blur(120px)}
+.bg i:nth-child(1){left:45%;top:18%;width:90vw;height:60vh;background:#1352FF;opacity:.9}
+.bg i:nth-child(2){left:-25%;top:62%;width:90vw;height:45vh;background:#4DA3E0;opacity:.55}
+.bg i:nth-child(3){left:-30%;top:-15%;width:80vw;height:40vh;background:#C9D7FF;opacity:.28}
+.bg i:nth-child(4){left:10%;top:40%;width:70vw;height:35vh;background:#0072BA;opacity:.6}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.glass{background:var(--g8);border:1px solid var(--line);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.glass.strong{background:var(--g20)}
+.circle{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none}
+.circle.white{background:#fff;color:var(--brand);box-shadow:0 8px 24px rgba(19,82,255,.45)}
+.circle svg{width:22px;height:22px}
+.chip{height:44px;padding:0 18px;border-radius:22px;font-size:15px;font-weight:500;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;transition:background .2s}
+.chip:hover{background:var(--g20)}
+.view{position:relative;z-index:1;min-height:100vh;min-height:100dvh;display:none}
+.view.on{display:flex;flex-direction:column}
+.logo{font-size:20px;letter-spacing:.02em;display:flex;align-items:center;gap:8px;color:#fff;text-decoration:none}
+.logo b{font-weight:700}
+.logo svg{width:30px;height:24px}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:32px 64px;gap:12px}
+.navr{display:flex;gap:12px;align-items:center}
+.navr .menu{display:none}
+.btn-w{background:#fff;color:#121317;font-weight:700}
+/* orb */
+.orb{position:relative;border-radius:50%;flex:none;width:var(--s);height:var(--s)}
+.orb::before{content:"";position:absolute;inset:-15%;border-radius:50%;background:#4DA3E0;filter:blur(calc(var(--s)*.22));opacity:.55}
+.orb span{position:absolute;inset:0;border-radius:50%;overflow:hidden;border:1px solid rgba(255,255,255,.35);background:radial-gradient(circle at 50% 50%,#fff 0%,#A8D8FF 30%,#1352FF 65%,#0A1D6B 100%)}
+.orb span::before,.orb span::after{content:"";position:absolute;border-radius:50%;filter:blur(calc(var(--s)*.12))}
+.orb span::before{left:-15%;top:45%;width:80%;height:60%;background:#7E53DE;opacity:.75}
+.orb span::after{left:45%;top:-5%;width:65%;height:55%;background:#00B7D7;opacity:.85}
+.orb i{position:absolute;left:18%;top:10%;width:38%;height:30%;border-radius:50%;background:#fff;filter:blur(calc(var(--s)*.08));opacity:.85}
+.orb.live span{animation:spin 6s linear infinite}
+.orb.live{animation:breathe 2.4s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes breathe{50%{transform:scale(1.06)}}
+/* start */
+.hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;padding:0 24px 80px;text-align:center}
+h1{margin:0;font-weight:400;font-size:clamp(44px,6.6vw,96px);line-height:1.02;letter-spacing:-.01em}
+h1 .row{display:flex;align-items:center;justify-content:center;gap:.2em;flex-wrap:wrap}
+h1 b{font-weight:700}
+.pic{height:.95em;border-radius:1em;overflow:hidden;border:1.5px solid rgba(255,255,255,.4);flex:none;display:inline-block}
+.pic img{width:100%;height:100%;object-fit:cover;transform:scale(1.15);display:block}
+.lead{margin:0;color:var(--ink8);font-size:clamp(17px,1.6vw,21px);max-width:44ch}
+.search{display:flex;align-items:center;gap:12px;width:min(780px,100%);height:76px;padding:10px 10px 10px 26px;border-radius:38px}
+.search input{flex:1;background:none;border:0;outline:0;font-size:19px}
+.search input::placeholder{color:var(--ink6)}
+.search .circle{width:56px;height:56px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.fine{color:var(--ink6);font-size:13px;text-align:center;padding:0 24px 24px}
+/* voice */
+#sprache .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:0 24px;text-align:center}
+.greet{font-size:clamp(22px,2.4vw,34px);max-width:24ch;margin:0}
+.greet span{color:var(--ink6)}
+.said{color:var(--ink8);font-size:19px;min-height:1.5em;margin:0}
+.ctrl{display:flex;align-items:center;gap:28px;padding:24px 24px 16px;justify-content:center}
+.wave{display:flex;gap:5px;align-items:center;height:44px}
+.wave i{width:5px;border-radius:3px;background:rgba(255,255,255,.8);height:30%;animation:wv 1s ease-in-out infinite}
+@keyframes wv{50%{height:100%}}
+.mic-big{width:84px;height:84px;box-shadow:0 0 0 18px rgba(255,255,255,.1),0 0 0 36px rgba(255,255,255,.06),0 8px 24px rgba(19,82,255,.45)}
+.mic-big svg{width:32px;height:32px}
+.status{color:var(--ink6);font-size:14px;text-align:center;padding-bottom:28px}
+/* chat */
+#chat{flex-direction:row;gap:0}
+#chat.on{display:flex}
+aside{width:288px;margin:16px;border-radius:28px;padding:24px 16px;display:flex;flex-direction:column;gap:18px;flex:none;height:calc(100dvh - 32px);position:sticky;top:16px}
+aside .new{height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px}
+aside .new svg{width:18px;color:var(--brand)}
+aside h4{margin:10px 0 2px;font-size:12px;color:var(--ink6);font-weight:700;letter-spacing:.04em}
+aside .hist{display:flex;flex-direction:column;gap:4px;flex:1;overflow:auto}
+aside .hist button{text-align:left;padding:10px 12px;border-radius:14px;font-size:15px;font-weight:500;color:var(--ink8)}
+aside .hist button:hover,aside .hist button.act{background:var(--g20);color:#fff}
+.main{flex:1;display:flex;flex-direction:column;height:100dvh}
+.chead{display:flex;align-items:center;justify-content:space-between;padding:28px 48px 12px;gap:12px}
+.ctitle{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px}
+.chead .grp{display:flex;gap:12px}
+.chead .back{visibility:hidden}
+.log{flex:1;overflow-y:auto;padding:12px 24px 24px;scroll-behavior:smooth}
+.log>div{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.u{align-self:flex-end;max-width:80%;padding:14px 20px;border-radius:22px 22px 6px 22px;font-size:18px}
+.a{display:flex;gap:12px;align-items:flex-start}
+.a .bub{padding:14px 20px;border-radius:6px 22px 22px 22px;font-size:18px;max-width:640px}
+.cards{display:flex;gap:12px;padding-left:44px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
+.card{width:236px;flex:none;border-radius:22px;padding:8px 8px 16px;scroll-snap-align:start;display:flex;flex-direction:column;gap:10px}
+.card .im{height:110px;border-radius:16px;overflow:hidden}
+.card .im img{width:100%;height:100%;object-fit:cover;transform:scale(1.12)}
+.card .tx{padding:0 8px;display:flex;flex-direction:column;gap:6px}
+.lbl{align-self:flex-start;font-size:11px;font-weight:700;padding:3px 8px;border-radius:11px;background:var(--g20);letter-spacing:.04em}
+.card strong{font-size:17px;line-height:1.25}
+.card small{color:var(--ink8);font-size:13px}
+.card a{color:#fff;font-weight:700;font-size:15px;text-decoration:none;display:inline-flex;gap:4px;align-items:center}
+.fu{display:flex;flex-wrap:wrap;gap:8px;padding-left:44px}
+.fu .chip{height:38px;font-size:14px}
+.dots{display:flex;gap:6px;padding:18px 20px}
+.dots i{width:8px;height:8px;border-radius:50%;background:#fff;animation:dt 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes dt{50%{opacity:.3}}
+.compose{padding:8px 24px 10px}
+.compose .search{margin:0 auto;height:72px}
+@media(max-width:900px){aside{display:none}.chead{padding:56px 20px 8px}.chead .back{visibility:visible}}
+@media(max-width:700px){
+ header.top{padding:52px 24px 0}
+ .navr .chip{display:none}
+ .navr .menu{display:grid}
+ .hero{align-items:flex-start;text-align:left;justify-content:flex-start;padding:48px 24px 0;gap:22px}
+ h1{font-size:44px}
+ h1 .row{justify-content:flex-start;gap:12px}
+ .chips{justify-content:flex-start}
+ .chips .chip{height:40px;font-size:14px;padding:0 16px}
+ #start .search{order:3;margin-top:auto;height:64px;padding-left:20px}
+ .chips{order:2}
+ .hero{padding-bottom:12px}
+ #start .search .send{display:none}
+ #start .search .mic{background:#fff;color:var(--brand)}
+ .dock{margin-top:auto;padding:16px 24px 8px;width:100%}
+ .search input{font-size:16px}
+ .u,.a .bub{font-size:16px}
+ .log{padding:8px 16px}
+ .cards,.fu{padding-left:38px}
+ .card{width:200px}
+ .ctitle{font-size:16px;white-space:nowrap}
+ .compose{padding:8px 16px 14px}.compose .search{height:60px}
+ .ctrl{gap:14px}.ctrl .wave{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bg"><i></i><i></i><i></i><i></i></div>
+
+<section class="view" id="start">
+ <header class="top">
+  <a class="logo" href="#start" aria-label="Swissmem Startseite"><svg viewBox="0 0 30 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M2 20c6-2 9-8 10-16M12 4c1 7 7 13 16 14"/></svg><span>SWISS<b>MEM</b></span></a>
+  <div class="navr">
+   <button class="chip glass">Login</button>
+   <button class="chip btn-w">Mitgliedschaft</button>
+   <button class="circle glass menu" aria-label="Menü"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 9h14M5 15h14"/></svg></button>
+  </div>
+ </header>
+ <div class="hero">
+  <h1>
+   <span class="row">Fragen <span class="pic" style="width:2.4em"><img src="industrie.jpg" alt=""></span> Sie <span class="pic" style="width:1.8em"><img src="berater.jpg" alt=""></span><span class="pic" style="width:1.3em"><img src="symposium.jpg" alt=""></span></span>
+   <span class="row"><b>Swissmem.</b> <span class="orb" style="--s:.95em"><span></span><i></i></span></span>
+  </h1>
+  <p class="lead">Der KI-Navigator findet Kurse, Beratung und Antworten aus der Tech-Industrie – in Sekunden.</p>
+  <form class="search glass strong" id="startForm">
+   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M10.5 4a6.5 6.5 0 1 0 4.6 11.1L20 20"/><path d="M17 3l.7 1.8L19.5 5.5l-1.8.7L17 8l-.7-1.8-1.8-.7 1.8-.7z" fill="#fff"/></svg>
+   <input id="q" placeholder="Beschreiben Sie Ihr Anliegen…" aria-label="Ihr Anliegen" autocomplete="off">
+   <button type="button" class="circle glass mic" data-go="sprache" aria-label="Spracheingabe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
+   <button class="circle white send" aria-label="Senden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  </form>
+  <div class="chips" id="startChips"></div>
+ </div>
+ <p class="fine">KI-Antworten können Fehler enthalten. Verbindlich sind die Angaben im Angebot. · Prototyp mit Beispielantworten</p>
+</section>
+
+<section class="view" id="sprache">
+ <header class="top">
+  <a class="logo" href="#start"><svg viewBox="0 0 30 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M2 20c6-2 9-8 10-16M12 4c1 7 7 13 16 14"/></svg><span>SWISS<b>MEM</b></span></a>
+  <button class="circle glass" data-go="start" aria-label="Schliessen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+ </header>
+ <div class="stage">
+  <div class="orb live" style="--s:min(300px,60vw)"><span></span><i></i></div>
+  <p class="greet">Hallo, ich bin der Swissmem Navigator. <span>Wie kann ich Ihnen helfen?</span></p>
+  <p class="said" id="said"></p>
+ </div>
+ <div class="ctrl">
+  <button class="circle glass" data-go="chat" aria-label="Zum Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></button>
+  <div class="wave" aria-hidden="true"></div>
+  <button class="circle white mic-big" id="micStop" aria-label="Aufnahme beenden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
+  <div class="wave" aria-hidden="true"></div>
+  <button class="circle glass" data-go="start" aria-label="Abbrechen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+ </div>
+ <p class="status">Ich höre zu … Die Spracheingabe ist in diesem Prototyp simuliert.</p>
+</section>
+
+<section class="view" id="chat">
+ <aside class="glass">
+  <a class="logo" href="#start"><svg viewBox="0 0 30 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M2 20c6-2 9-8 10-16M12 4c1 7 7 13 16 14"/></svg><span>SWISS<b>MEM</b></span></a>
+  <button class="new btn-w" data-go="start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Neuer Chat</button>
+  <div class="hist" id="hist"></div>
+ </aside>
+ <div class="main">
+  <div class="chead">
+   <button class="circle glass back" data-go="start" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+   <div class="ctitle"><span class="orb" style="--s:28px"><span></span><i></i></span>Swissmem Navigator</div>
+   <div class="grp"><button class="circle glass" data-go="start" aria-label="Chat schliessen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  </div>
+  <div class="log" id="log"><div id="msgs"></div></div>
+  <div class="compose">
+   <form class="search glass strong" id="chatForm">
+    <input id="cq" placeholder="Nachricht an den Navigator…" aria-label="Nachricht" autocomplete="off">
+    <button type="button" class="circle glass" data-go="sprache" aria-label="Spracheingabe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
+    <button class="circle white" aria-label="Senden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+   </form>
+   <p class="fine" style="padding:10px 0 0">KI-Antworten können Fehler enthalten. Beispielantworten im Prototyp.</p>
+  </div>
+ </div>
+</section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const orb=s=>`<span class="orb" style="--s:${s}px"><span></span><i></i></span>`;
+const arrow='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg>';
+const A={
+ gav:{t:'Der GAV MEM ist der Gesamtarbeitsvertrag der Maschinen-, Elektro- und Metallindustrie. Er regelt unter anderem Mindestlöhne, Arbeitszeit, Ferien und die Zusammenarbeit der Sozialpartner. Passend dazu habe ich drei Angebote gefunden:',
+  c:[['fabrik.jpg','Academy','Vertiefungs-Kurs GAV MEM','1 Tag · Präsenz · CHF 490'],['berater.jpg','Beratung','Arbeitsrecht für Mitglieder','Persönlich oder per Telefon'],['symposium.jpg','Dokument','GAV MEM 2023–2028 (PDF)','Vertragstext und Anhänge']],
+  f:['Was gilt bei Überstunden?','Gibt es den Kurs online?','Wer ist dem GAV unterstellt?']},
+ kurs:{t:'Für angehende Führungskräfte und Projektleitende bietet die Swissmem Academy praxisnahe Kurse an. Diese drei passen gut zu Ihrer Frage:',
+  c:[['berater.jpg','Academy','Führungstraining für angehende Kader','3 Tage · Präsenz · CHF 1850'],['fabrik.jpg','Academy','Projektmanagement IPMA Level D','6 Tage · Online · CHF 3200'],['symposium.jpg','Veranstaltung','Swissmem Symposium','12.11.2026 · Präsenz']],
+  f:['Gibt es Kurse für agile Projektleitung?','Geht das auch als Inhouse-Schulung?','Wie läuft die IPMA-Zertifizierung ab?']},
+ export:{t:'Swissmem unterstützt Mitglieder beim Export mit Länderwissen, Zoll- und Exportkontrollberatung sowie Kontakten vor Ort. Für Ihr Anliegen sind diese Angebote hilfreich:',
+  c:[['berater.jpg','Beratung','Exportberatung Asien','Persönliche Beratung durch Fachleute'],['symposium.jpg','Webinar','Exportkontrolle – Update','20.09.2026 · Online · Kostenlos'],['fabrik.jpg','Netzwerk','Fachgruppe Aussenwirtschaft','Austausch mit anderen Mitgliedern']],
+  f:['Welche Unterlagen brauche ich für den Zoll?','Gibt es Messen in Asien?','Was kostet die Beratung?']},
+ start:{t:'Für Startups gibt es bei Swissmem ein eigenes Netzwerk, vergünstigte Weiterbildungen und Zugang zu Industriepartnern. Ein guter Einstieg:',
+  c:[['symposium.jpg','Netzwerk','Swissmem Startup-Programm','Kontakte zu Industriepartnern'],['fabrik.jpg','Academy','Industrie 4.0 in der Praxis','2 Tage · Online · CHF 1200'],['berater.jpg','Beratung','Mitgliedschaft für Startups','Konditionen und Leistungen']],
+  f:['Wie werde ich Mitglied?','Gibt es Förderprogramme?','Wer sind die Industriepartner?']},
+ def:{t:'Dazu habe ich in den Angeboten von Swissmem diese Treffer gefunden. Wenn Sie mir sagen, in welcher Branche Sie tätig sind, kann ich die Auswahl eingrenzen.',
+  c:[['fabrik.jpg','Academy','Weiterbildungen der Swissmem Academy','Kurse, Lehrgänge und Trainings'],['berater.jpg','Beratung','Beratung für Mitglieder','Arbeitsrecht, Export, Bildung'],['symposium.jpg','Veranstaltung','Veranstaltungen und Webinare','Aktuelle Termine']],
+  f:['Zeig mir nur kostenlose Angebote','Was bietet Swissmem für KMU?','Wie werde ich Mitglied?']}
+};
+const pick=q=>/gav|überstund|lohn|arbeitszeit|unterstellt/i.test(q)?A.gav:/kurs|führung|projekt|ipma|weiterbild|schulung/i.test(q)?A.kurs:/export|asien|china|zoll|messe/i.test(q)?A.export:/startup|förder|mitglied/i.test(q)?A.start:A.def;
+const chips=['Wie funktioniert der GAV MEM?','Kurse für Führungskräfte','Exportberatung Asien','Swissmem für Startups'];
+$('#startChips').innerHTML=chips.map(c=>`<button class="chip glass" data-q="${esc(c)}">${esc(c)}</button>`).join('');
+const history=['Wie funktioniert der GAV MEM?','Kurse für Projektleitung','Exportberatung Asien','Mitgliedschaft für KMU'];
+$('#hist').innerHTML='<h4>Verlauf</h4>'+history.map(c=>`<button data-q="${esc(c)}">${esc(c)}</button>`).join('');
+const msgs=$('#msgs'), log=$('#log');
+let busy=false;
+function scroll(){ log.scrollTop=log.scrollHeight; }
+function ask(q){
+ q=q.trim(); if(!q||busy) return;
+ if(location.hash!=='#chat') location.hash='chat';
+ busy=true;
+ msgs.insertAdjacentHTML('beforeend',`<div class="u glass strong">${esc(q)}</div><div class="a" id="typing">${orb(32)}<div class="bub glass dots"><i></i><i></i><i></i></div></div>`);
+ scroll();
+ const r=pick(q);
+ setTimeout(()=>{
+  $('#typing').remove();
+  msgs.insertAdjacentHTML('beforeend',`<div class="a">${orb(32)}<div class="bub glass">${esc(r.t)}</div></div>
+  <div class="cards">${r.c.map(([img,l,t,m])=>`<article class="card glass"><div class="im"><img src="${img}" alt=""></div><div class="tx"><span class="lbl">${esc(l.toUpperCase())}</span><strong>${esc(t)}</strong><small>${esc(m)}</small><a href="#chat">Ansehen ${arrow}</a></div></article>`).join('')}</div>
+  <div class="fu">${r.f.map(f=>`<button class="chip glass" data-q="${esc(f)}">${esc(f)}</button>`).join('')}</div>`);
+  busy=false; scroll();
+ },1300);
+}
+document.addEventListener('click',e=>{
+ const q=e.target.closest('[data-q]'); if(q){ e.preventDefault(); ask(q.dataset.q); return; }
+ const g=e.target.closest('[data-go]'); if(g){ e.preventDefault(); if(g.dataset.go==='start'&&g.classList.contains('new')) msgs.innerHTML=''; location.hash=g.dataset.go; }
+});
+$('#startForm').addEventListener('submit',e=>{ e.preventDefault(); const v=$('#q').value; $('#q').value=''; ask(v); });
+$('#chatForm').addEventListener('submit',e=>{ e.preventDefault(); const v=$('#cq').value; $('#cq').value=''; ask(v); });
+// waves
+document.querySelectorAll('.wave').forEach(w=>{ w.innerHTML=Array.from({length:14},(_,i)=>`<i style="animation-delay:${(i*97%700)/1000}s"></i>`).join(''); });
+// voice simulation
+let vt=[];
+function voice(){
+ vt.forEach(clearTimeout); vt=[];
+ const s='«Ich suche einen Kurs für Projektleitung»', el=$('#said'); el.textContent='';
+ for(let i=1;i<=s.length;i++) vt.push(setTimeout(()=>{ el.textContent=s.slice(0,i); },600+i*45));
+ vt.push(setTimeout(()=>{ if(location.hash==='#sprache'){ ask('Ich suche einen Kurs für Projektleitung'); } },600+s.length*45+1200));
+}
+$('#micStop').addEventListener('click',()=>{ vt.forEach(clearTimeout); ask('Ich suche einen Kurs für Projektleitung'); });
+function route(){
+ const h=(location.hash||'#start').slice(1); const id=['start','sprache','chat'].includes(h)?h:'start';
+ document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));
+ if(id==='sprache') voice(); else { vt.forEach(clearTimeout); }
+ if(id==='chat'&&!msgs.children.length&&!busy) ask('Wie funktioniert der GAV MEM?');
+ if(id==='chat') setTimeout(()=>$('#cq').focus({preventScroll:true}),50);
+}
+addEventListener('hashchange',route); route();
+}
+</script>
+</body>
+</html>

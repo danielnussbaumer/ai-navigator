@@ -1,0 +1,1699 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI-Assistant V2 · Prototyp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<style>
+@font-face{font-family:"Meta Pro";font-weight:400;font-style:normal;src:local("Meta Pro"),local("MetaPro-Normal"),url(fonts/FFMetaProRegular.TTF) format("truetype");font-display:swap}
+@font-face{font-family:"Meta Pro";font-weight:500;font-style:normal;src:local("Meta Pro Medium"),local("MetaPro-Medium"),url(fonts/FFMetaProMedium.TTF) format("truetype");font-display:swap}
+@font-face{font-family:"Meta Pro";font-weight:700;font-style:normal;src:local("Meta Pro Bold"),local("MetaPro-Bold"),url(fonts/FFMetaProBold.TTF) format("truetype");font-display:swap}
+</style>
+<style>
+:root{
+  --brand:#0072BA;--brand-strong:#005A94;--brand-subtle:#EDF7FE;
+  --ink:#1F2128;--muted:#5D6370;--subtle:#F3F5F8;--line:#DFE3E9;--line2:#B7BCC5;--page:#fff;
+  --col:936px;--pad:64px;--head:112px;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{font:17px/1.5 "Meta Pro",system-ui,sans-serif;color:var(--ink);background:var(--page);overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+svg{display:block}
+.ic{width:24px;height:24px;flex:none}
+.ic-s{width:18px;height:18px;flex:none}
+
+/* frame */
+.app{position:fixed;inset:0;display:flex;flex-direction:column;transition:opacity .3s,transform .3s}
+.app.closed{opacity:0;transform:translateY(24px);pointer-events:none}
+.top{height:var(--head);flex:none;display:flex;align-items:center;gap:12px;padding:0 max(var(--pad),calc((100% - var(--col))/2));position:relative;z-index:3;background:var(--page)}
+.logo{display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;font-size:20px;letter-spacing:.02em}
+.brandline{display:flex;align-items:center;gap:16px;margin-right:auto;position:relative}
+.brandline .sep{width:1px;height:28px;background:var(--line2)}
+.brandline .ttl{font-size:18px;line-height:1;color:var(--ink);position:relative;top:-1.3px}
+.brandline .info{color:var(--muted);margin-left:-8px;display:grid;place-items:center;width:32px;height:32px;border-radius:50%}
+.brandline .info:hover{background:var(--subtle);color:var(--ink)}
+.brandline .info .ic{width:20px;height:20px}
+.logo b{font-weight:700}.logo svg{width:30px;height:24px}
+.round{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line2);color:var(--ink);transition:background .2s}
+.round:hover{background:var(--subtle)}
+
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;scroll-behavior:smooth;overflow-anchor:none}
+.col{width:min(var(--col),100% - 2*var(--pad));margin:0 auto;padding:8px 0 220px;display:flex;flex-direction:column;gap:32px}
+.bar{display:flex;align-items:center;gap:10px;font-size:18px}
+.bar .spark{color:var(--brand)}
+.bar{position:relative}
+.bar .info{margin-left:auto;color:var(--ink)}
+.tip{position:absolute;right:auto;left:calc(100% - 26px);top:44px;z-index:4;width:min(320px,90vw);background:var(--ink);color:#fff;font-size:14px;line-height:1.45;padding:12px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(10,18,51,.2);animation:fade .2s}
+.tip b{display:block;margin-bottom:2px}
+.tip::before{content:"";position:absolute;left:10px;top:-6px;border:6px solid transparent;border-top:0;border-bottom-color:var(--ink)}
+.tip[hidden]{display:none}
+h1{margin:0;font-weight:400;font-size:clamp(44px,5.4vw,72px);line-height:1.05;letter-spacing:-.01em}
+p{margin:0}
+.lead{font-size:18px}
+.lead a,.answer a{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+
+/* chips */
+.recs{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding-top:4px}
+.recs .lbl{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 14px 7px 12px;border-radius:999px;border:1px solid var(--line);font-size:14px;font-weight:500;text-align:left;transition:background .2s,border-color .2s}
+.chip .ic-s{width:14px;height:14px;color:var(--brand)}
+.chip:hover{background:var(--subtle);border-color:var(--ink)}
+.chip:disabled{opacity:.45;pointer-events:none}
+
+/* messages */
+.user{align-self:flex-end;max-width:min(560px,85%);background:var(--brand);color:#fff;padding:10px 16px;border-radius:12px 12px 2px 12px;font-size:17px;animation:pop .25s ease-out}
+.answer{font-size:18px;animation:fade .35s ease-out}
+.status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:16px}
+.dots{display:inline-flex;gap:6px;padding:16px 20px;background:var(--subtle);border-radius:2px 16px 16px 16px;align-self:flex-start}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--ink);animation:blink 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+
+/* contact */
+.contact{border-bottom:1px solid var(--line);padding-bottom:16px;animation:fade .35s}
+.contact summary{list-style:none;display:flex;align-items:center;gap:16px;cursor:pointer}
+.contact summary::-webkit-details-marker{display:none}
+.contact img{width:56px;height:56px;border-radius:50%;object-fit:cover}
+.contact .n{font-weight:500}.contact .f{font-size:15px;color:var(--muted)}
+.contact .chev{margin-left:auto;transition:transform .2s}
+.contact[open] .chev{transform:rotate(180deg)}
+.contact .more{padding:16px 0 0 72px;display:flex;flex-direction:column;gap:10px;font-size:16px;color:var(--muted)}
+.contact .more a{color:var(--ink);text-decoration:none;display:flex;gap:12px;align-items:center}
+
+/* quiz */
+.quiz{width:min(640px,100%);background:#fff;border:1px solid var(--line);border-radius:24px;padding:32px 24px 24px;box-shadow:0 12px 32px rgba(10,18,51,.08);display:flex;flex-direction:column;gap:20px;animation:pop .3s ease-out}
+.quiz h3{margin:0;font-size:24px;line-height:1.25;font-weight:700}
+.opts{display:flex;flex-direction:column;gap:12px}
+.opt{display:flex;align-items:center;gap:12px;padding:15px 24px;border-radius:999px;background:var(--brand-subtle);font-size:18px;font-weight:500;text-align:left;transition:background .15s,box-shadow .15s}
+.opt svg{color:var(--brand)}
+.opt:hover{background:#DCEFFC;box-shadow:inset 0 0 0 1px var(--brand)}
+.own{display:flex;align-items:center;gap:12px;padding:0 8px 0 24px;height:56px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.own input{flex:1;border:0;outline:0;font-size:16px;background:none;color:var(--ink)}
+.own button{width:40px;height:40px;border-radius:50%;background:var(--brand);color:#fff;display:none;place-items:center}
+.own.has button{display:grid}
+.qfoot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;font-size:14px;padding-top:4px}
+.qfoot button{color:var(--brand);font-weight:500;display:inline-flex;align-items:center;gap:2px}
+.qfoot button:hover{text-decoration:underline}
+.qfoot .cnt{margin-left:auto;color:var(--muted)}
+
+/* carousel */
+.carousel{position:relative;margin-right:calc(50% - 50vw)}
+.track{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:4px 64px 8px 0;scrollbar-width:none}
+.track::-webkit-scrollbar{display:none}
+.track>*{scroll-snap-align:start;flex:none}
+.cnav{display:flex;justify-content:flex-end;gap:8px;margin:10px 0 16px}
+.cnav[hidden]{display:none}
+.cnav button{width:48px;height:48px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;transition:background .2s,opacity .2s}
+.cnav button:hover:not(:disabled){background:var(--brand-strong)}
+.cnav button:disabled{background:#E6E9EE;color:#A3A9B3;cursor:default}
+.cnav .ic{width:20px;height:20px}
+
+.offer{width:392px;min-height:392px;border-radius:24px;background:var(--subtle);position:relative;padding:56px 24px 24px;display:flex;flex-direction:column;gap:12px}
+.flag{position:absolute;top:0;right:0;background:var(--brand);color:#fff;font-size:13px;font-weight:500;padding:6px 16px 6px 28px;border-radius:0 24px 0 0;clip-path:polygon(16px 0,100% 0,100% 100%,0 100%);display:flex;gap:6px;align-items:center}
+.pre{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--brand);font-weight:700}
+.tag{margin-left:auto;font-size:12px;font-weight:400;color:var(--ink);background:#E3E7EC;padding:3px 8px;border-radius:4px}
+.member{width:392px;border-radius:24px;background:var(--subtle);position:relative;display:flex;flex-direction:column}
+.member .mb{padding:32px 24px 24px;display:flex;flex-direction:column;gap:12px;flex:1}
+.member .logo{position:absolute;top:24px;right:24px;width:80px;height:80px;border-radius:12px;background:#fff;object-fit:contain;padding:8px}
+.member .pre{min-height:56px;padding-right:96px}
+.member .tag{margin-left:0}
+.member h4{margin:0;font-size:24px;line-height:1.2;font-weight:700}
+.member p{font-size:16px}
+.mtags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.mtags span{font-size:14px;padding:4px 12px;border:1px solid var(--line2);border-radius:999px;background:#fff0}
+.mfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 24px 20px;border-top:1px solid var(--line)}
+.mfoot .loc{display:flex;align-items:center;gap:8px;font-size:16px}
+.visit{display:inline-flex;align-items:center;gap:8px;background:var(--brand);color:#fff;font-weight:500;font-size:16px;padding:9px 18px;border-radius:999px;text-decoration:none}
+.visit:hover{filter:brightness(.92)}
+.offer h4,.article h4{margin:4px 0 0;font-size:24px;line-height:1.2;font-weight:700}
+.offer p{color:var(--ink);font-size:16px}
+.det{margin-top:auto;display:flex;gap:16px;font-size:13px;padding-top:24px}
+.det div{display:flex;flex-direction:column}
+.det div+div{border-left:1px solid var(--line2);padding-left:16px}
+.det b{font-weight:500}.det span{color:var(--muted)}
+
+.article{width:392px;display:flex;flex-direction:column;gap:8px;text-decoration:none;color:inherit}
+.article img{width:100%;aspect-ratio:8/5;object-fit:cover;border-radius:24px;margin-bottom:12px}
+.article .pre{color:var(--brand);font-weight:700;font-size:16px}
+.article p{font-size:16px}
+.meta{display:flex;align-items:center;gap:16px;font-size:13px;color:var(--muted);padding-top:8px}
+.meta .go{margin-left:auto;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
+
+.feedback{display:flex;align-items:center;justify-content:flex-end;gap:12px;font-size:13px;color:var(--muted)}
+.feedback .ic{width:20px;height:20px}
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+.mark{--s:30px;width:var(--s);height:var(--s);flex:none;display:grid;place-items:center;color:var(--brand);position:relative}
+.mark.sm{--s:26px}
+.mark svg{width:100%;height:100%;overflow:visible}
+.mark .p{fill:currentColor;transform-box:fill-box;transform-origin:center}
+/* Erscheinen: Bögen wachsen nacheinander auf */
+.mark.in .p{animation:mk-in .55s cubic-bezier(.2,.9,.3,1.25) both}
+.mark.in .p2{animation-delay:.08s}.mark.in .p3{animation-delay:.16s}
+@keyframes mk-in{from{opacity:0;transform:scale(.3)}}
+/* Arbeiten: Bögen leuchten nacheinander auf, Ring läuft */
+.mark.busy .p{animation:mk-beat 1.2s ease-in-out infinite}
+.mark.busy .p2{animation-delay:.2s}.mark.busy .p3{animation-delay:.4s}
+.mark.in.busy .p{animation:mk-in .55s cubic-bezier(.2,.9,.3,1.25) both,mk-beat 1.2s ease-in-out .6s infinite}
+.mark.in.busy .p2{animation-delay:.08s,.8s}.mark.in.busy .p3{animation-delay:.16s,1s}
+@keyframes mk-beat{0%,100%{opacity:1}45%{opacity:.3}}
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+.mark::before{content:"";position:absolute;inset:-5px;border-radius:50%;opacity:0;transition:opacity .4s;
+ background:conic-gradient(from var(--a),rgba(0,114,186,0) 0deg,rgba(0,114,186,0) 200deg,var(--brand) 360deg);
+ -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px))}
+.who .mark.busy::before{opacity:1;animation:mk-ring 1.1s linear infinite}
+@keyframes mk-ring{to{--a:360deg}}
+/* Fertig: kurzer Puls */
+.mark.done svg{animation:mk-pop .5s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes mk-pop{35%{transform:scale(1.12)}}
+.flag .bm{width:15px;height:15px}
+.who{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500;color:var(--muted)}
+.turn{display:flex;flex-direction:column;gap:16px}
+.w{opacity:0;animation:wd .32s ease-out forwards}
+@keyframes wd{from{opacity:0;filter:blur(3px)}to{opacity:1;filter:none}}
+.rise{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+.steps{list-style:none;margin:0;padding:0 0 0 2px;display:flex;flex-direction:column;gap:6px;font-size:15px;color:var(--muted)}
+.steps li{display:flex;align-items:center;gap:8px;animation:fade .3s ease-out}
+.steps .st{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;flex:none}
+.steps .run .st{border:2px solid var(--line);border-top-color:var(--brand);animation:rot .8s linear infinite}
+.steps .ok .st{background:var(--brand-subtle);color:var(--brand)}
+.steps .ok .st svg{width:14px;height:14px}
+@keyframes rot{to{transform:rotate(360deg)}}
+.afoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.afoot .srcl{font-size:13px;color:var(--muted);margin-right:2px}
+.src{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink);text-decoration:none;background:var(--subtle);padding:4px 10px 4px 8px;border-radius:999px}
+.src:hover{background:var(--line)}
+.src .ic-s{width:14px;height:14px;color:var(--brand)}
+.afoot .feedback{margin-left:auto}
+.hello{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.hello h1{font-weight:600;letter-spacing:-.02em}
+.hello .sub{font-size:clamp(24px,2.6vw,32px);line-height:1.2;color:var(--muted)}
+.starts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.start{display:flex;flex-direction:column;justify-content:space-between;gap:16px;min-height:160px;text-align:left;padding:16px;border-radius:12px;background:#F7F8FA;transition:background .2s,box-shadow .2s}
+.start:hover{background:#fff;box-shadow:0 8px 24px rgba(10,18,51,.08),inset 0 0 0 1px var(--line)}
+.start .shead{display:flex;justify-content:space-between;align-items:flex-start}
+.start .tag{margin:0;font-weight:400;font-size:12px;line-height:1.3;padding:3px 8px;border-radius:4px;background:#EFF2F5;color:var(--ink)}
+.start .shead .ic{width:24px;height:24px;color:var(--ink)}
+.start b{font-size:17px;font-weight:500;line-height:1.4}
+.start:disabled{opacity:.45;pointer-events:none}
+.pcard{display:flex;align-items:center;gap:16px;padding:16px 20px;border-radius:16px;background:#f7f8fa;animation:fade .35s}
+.pcard img{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none}
+.pt{display:flex;flex-direction:column;flex:1;font-size:16px;line-height:1.35}
+.pt span{font-size:14px;color:var(--muted)}
+.pa{display:flex;gap:8px;flex-wrap:wrap}
+.pbtn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid var(--line2);background:#fff;color:var(--ink);font-size:14px;font-weight:500;text-decoration:none}
+.pbtn:hover{border-color:var(--ink)}
+.pbtn.pmain{background:var(--brand);border-color:var(--brand);color:#fff}
+.pbtn.pmain:hover{background:#005a94;border-color:#005a94}
+@media (max-width:760px){.pcard{flex-wrap:wrap}.pa{width:100%;padding-left:64px}}
+.feedback.plain{border:0;justify-content:flex-start;padding-top:0}
+.feedback button{color:var(--ink);opacity:.85}
+.feedback button[aria-pressed=true]{color:var(--brand);opacity:1}
+
+/* dock */
+.dock{position:absolute;left:0;right:0;bottom:0;height:200px;pointer-events:none;z-index:2}
+.dock .fade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.92) 50%,#fff 100%)}
+.glows .glow{position:absolute;left:calc(50% - var(--col)/2 - 120px);bottom:-200px;width:520px;height:360px;border-radius:50%;background:#4DA3E0;opacity:.35;filter:blur(110px)}
+.field{position:absolute;left:50%;bottom:32px;transform:translateX(-50%);width:min(var(--col),100% - 2*var(--pad));height:64px;border-radius:999px;background:#fff;border:1px solid var(--line);box-shadow:0 8px 28px rgba(10,18,51,.10),0 1px 3px rgba(10,18,51,.06);display:flex;align-items:center;gap:12px;padding:8px 8px 8px 28px;pointer-events:auto}
+.field input{flex:1;border:0;outline:0;background:none;font-size:18px}
+.field input::placeholder{color:var(--muted)}
+.act{width:48px;height:48px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;transition:background .2s}
+.act:hover{background:var(--brand-strong)}
+.act .send{display:none}
+.field.has .act .mic{display:none}.field.has .act .send{display:block}
+.field.listen .act{animation:pulse 1.1s infinite}
+.voice{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);width:min(var(--col) + 16px,100% - 2*var(--pad) + 16px);padding:8px;border-radius:40px;background:#f7f8fa;box-shadow:0 12px 36px rgba(10,18,51,.12);pointer-events:auto;animation:vin .28s cubic-bezier(.2,.8,.2,1)}
+.voice[hidden]{display:none}
+@keyframes vin{from{opacity:0;transform:translate(-50%,16px) scale(.98)}to{opacity:1;transform:translate(-50%,0)}}
+.vin{position:relative;overflow:hidden;border-radius:32px;height:216px;display:flex;flex-direction:column;align-items:center;padding:20px 16px 16px;
+ background:radial-gradient(60% 90% at 30% 30%,rgba(77,163,224,.28),transparent 70%),radial-gradient(50% 80% at 70% 80%,rgba(0,114,186,.22),transparent 70%),radial-gradient(40% 60% at 55% 10%,rgba(157,140,186,.18),transparent 70%),var(--brand-subtle);
+ background-size:160% 160%;animation:drift 9s ease-in-out infinite alternate;box-shadow:inset 0 0 24px 6px rgba(255,255,255,.95)}
+@keyframes drift{0%{background-position:0% 0%}100%{background-position:100% 100%}}
+.vlbl{color:var(--muted);font-size:17px}
+.wave{display:flex;align-items:center;gap:5px;height:44px;margin:14px 0 12px}
+.wave i{width:3px;height:6px;border-radius:2px;background:var(--brand);opacity:.55;animation:bar 1s ease-in-out infinite}
+@keyframes bar{0%,100%{height:5px}50%{height:var(--h,28px)}}
+.voice.paused .wave i{animation-play-state:paused}
+.voice.paused .vin{animation-play-state:paused}
+.timer{display:inline-flex;align-items:center;gap:10px;background:#fff;border-radius:999px;padding:8px 18px 8px 12px;font-size:18px;font-variant-numeric:tabular-nums}
+.timer .dot{width:12px;height:12px;border-radius:50%;background:#E5332A;box-shadow:0 0 0 5px rgba(229,51,42,.18);animation:blink 1.2s infinite}
+.voice.paused .timer .dot{animation:none;background:var(--muted);box-shadow:0 0 0 5px rgba(96,99,108,.15)}
+@keyframes blink{50%{opacity:.35}}
+.vrow{position:absolute;left:16px;right:16px;bottom:16px;display:flex;align-items:center;gap:8px}
+.vcancel{height:48px;padding:0 24px;border-radius:999px;background:#fff;font-size:17px;font-weight:500;margin-right:auto}
+.vcancel:hover{box-shadow:inset 0 0 0 1px var(--ink)}
+.vbtn{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--ink)}
+.vbtn:hover{box-shadow:inset 0 0 0 1px var(--ink)}
+.vbtn.ok{background:var(--brand);color:#fff}.vbtn.ok:hover{background:var(--brand-strong);box-shadow:none}
+.vbtn .play{display:none}.voice.paused .vbtn .pause{display:none}.voice.paused .vbtn .play{display:block}
+@media (prefers-reduced-motion:reduce){.wave i,.vin,.timer .dot{animation:none}}
+/* Sprachaufnahme als Leiste im Eingabefeld */
+.field.rec{padding-left:8px;gap:8px}
+.field.rec>input,.field.rec>#act{display:none}
+.vrec{flex:1;display:flex;align-items:center;gap:8px;min-width:0;height:100%}
+.vrec[hidden]{display:none}
+.vround{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1px solid var(--rim);color:var(--deep);transition:background .2s,border-color .2s}
+.vround:hover{background:var(--tint);border-color:var(--tint)}
+.vround .ic{width:20px;height:20px}
+.vround .sq{width:14px;height:14px;border-radius:3px;background:var(--deep)}
+.vwave{flex:1;min-width:0;height:44px;display:block;-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 96%,transparent);mask:linear-gradient(90deg,transparent,#000 14%,#000 96%,transparent)}
+.vtime{flex:none;font-size:15px;color:var(--soft);font-variant-numeric:tabular-nums;min-width:34px;text-align:right}
+.vsend{flex:none}
+@media (max-width:760px){.vtime{display:none}.vround{width:44px;height:44px}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(0,114,186,.45)}100%{box-shadow:0 0 0 16px rgba(0,114,186,0)}}
+.down{position:absolute;left:50%;bottom:112px;transform:translateX(-50%);width:48px;height:48px;border-radius:50%;background:#fff;border:1px solid var(--line);box-shadow:0 4px 16px rgba(10,18,51,.1);display:grid;place-items:center;pointer-events:auto;transition:opacity .2s}
+.down[hidden]{display:grid;opacity:0;pointer-events:none}
+
+.closed-note{position:fixed;inset:0;display:none;place-items:center;text-align:center;gap:16px}
+.closed-note.on{display:grid}
+.openbtn{display:inline-flex;align-items:center;gap:10px;padding:14px 24px;border-radius:999px;background:var(--brand);color:#fff;font-weight:500}
+
+@media (max-width:760px){
+  :root{--pad:16px;--head:72px}
+  .logo img{width:96px;height:auto}.brandline{gap:10px}.brandline .sep{height:22px}.brandline .ttl{font-size:15px;top:-.7px}.brandline .info{margin-left:-6px}
+  .tip{left:auto;right:-80px}.tip::before{left:auto;right:86px}
+  h1{font-size:44px}
+  .lead,.answer{font-size:16px}
+  .user{font-size:16px;max-width:280px}
+  .chip{padding:7px 14px;font-size:14px}
+  .offer{width:300px;min-height:340px;padding:52px 20px 20px}
+  .member{width:300px}.member .mb{padding:24px 20px 20px}.member .logo{top:20px;right:20px;width:64px;height:64px}.member .pre{min-height:44px;padding-right:76px}.member h4{font-size:20px}.mfoot{padding:14px 20px 16px}
+  .offer h4,.article h4{font-size:20px}
+  .article{width:300px}
+  .cnav{display:none}
+  .quiz{padding:24px 16px 20px;gap:16px}
+  .quiz h3{font-size:19px}
+  .opt{font-size:16px;padding:12px 18px}
+  .qfoot{gap:8px 12px}
+  .contact .more{padding-left:0}
+  .field{height:60px;padding:6px 6px 6px 20px}
+  .field input{font-size:16px}
+  .starts{grid-template-columns:1fr}.start{min-height:0;justify-content:flex-start;gap:12px;padding:12px}
+  .afoot .feedback{margin-left:0}
+  .voice{bottom:16px}.vin{height:240px}.vcancel{padding:0 18px}
+  .down{bottom:104px}
+  .glows .glow{left:-80px;width:300px;height:220px;bottom:-120px;filter:blur(80px)}
+}
+/* ===== Look: ruhig, gross, getönt ===== */
+:root{--page:#F4F8FB;--deep:#0B3354;--soft:#4F7190;--tint:#E3EEF7;--rim:var(--tint);--ink:var(--deep);--muted:var(--soft);--line:var(--rim);--line2:#C9DCEB;--subtle:var(--tint)}
+body{background:var(--page)}
+.top{background:var(--page)}
+.lead{color:var(--deep)}
+h1,.hello .sub{color:var(--deep)}.hello .sub{color:var(--soft)}
+.col{gap:36px}
+.turn{gap:22px}
+.user{background:var(--tint);color:var(--deep);font-size:20px;font-weight:500;line-height:1.4;padding:18px 28px;border-radius:28px 28px 6px 28px;max-width:min(620px,85%)}
+.answer{font-size:21px;line-height:1.6;color:var(--deep)}
+.answer b,.answer strong{font-weight:700}
+.answer a,.lead a{color:var(--deep)}
+.who .mark{--s:56px;background:#fff;border-radius:50%;box-shadow:0 0 0 5px var(--tint);padding:15px}
+.steps{font-size:16px;color:var(--soft)}
+.start{background:rgba(255,255,255,.8);border:1px solid transparent}
+.start:hover{background:#fff;box-shadow:0 10px 28px rgba(11,51,84,.08);border-color:var(--rim)}
+.chip{background:#fff;border-color:var(--rim);color:var(--deep);font-size:16px;padding:9px 18px}
+.chip:hover{background:#fff;border-color:var(--brand)}
+.recs .lbl{color:var(--soft);font-size:15px}
+.pcard{background:#fff;border:1px solid var(--rim);border-radius:24px}
+.quiz{border:0}
+/* Faktenkarte */
+.facts{border:1px solid var(--rim);border-radius:24px;padding:24px 28px 8px;background:rgba(255,255,255,.55);display:flex;flex-direction:column}
+.facts h3{margin:0 0 12px;font-size:19px;font-weight:500;color:var(--deep)}
+.fact{display:flex;gap:20px;align-items:center;padding:12px 0}
+.fact .fi{width:48px;height:48px;border-radius:50%;background:var(--tint);color:var(--brand);display:grid;place-items:center;flex:none}
+.fact .fi .ic{width:22px;height:22px}
+.fact span{display:block;font-size:15px;color:var(--soft);line-height:1.3}
+.fact b{display:block;font-size:19px;font-weight:500;color:var(--deep);line-height:1.35;margin-top:2px}
+/* Quellenkarte */
+.afoot-wrap{display:flex;flex-direction:column;gap:12px}
+.srcs{border:1px solid var(--rim);border-radius:24px;background:#fff;box-shadow:0 6px 22px rgba(11,51,84,.06);overflow:hidden}
+.srch{display:flex;align-items:center;gap:16px;padding:14px 20px 14px 14px;width:100%;text-align:left}
+.thumbs{display:flex;flex:none}
+.thumbs img{width:44px;height:44px;border-radius:12px;object-fit:cover;border:2px solid #fff;box-shadow:0 1px 4px rgba(11,51,84,.12)}
+.thumbs img+img{margin-left:-16px}
+.srct{flex:1;display:flex;flex-direction:column;gap:2px}
+.srct b{font-size:17px;font-weight:500;color:var(--deep)}
+.srct span{font-size:14px;color:var(--soft);line-height:1.35}
+.srch .chv{width:22px;height:22px;color:var(--deep);transition:transform .25s;flex:none}
+.srcs.open .srch .chv{transform:rotate(180deg)}
+.srcl2{list-style:none;margin:0;padding:0 14px 10px;display:none;flex-direction:column}
+.srcs.open .srcl2{display:flex}
+.srcl2 a{display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--deep);padding:12px 6px;border-top:1px solid var(--tint);border-radius:12px}
+.srcl2 a:hover{background:var(--page)}
+.srcl2 .num{width:26px;height:26px;border-radius:50%;background:var(--tint);color:var(--brand);font-size:14px;font-weight:500;display:grid;place-items:center;flex:none}
+.st2{flex:1;display:flex;flex-direction:column}
+.st2 b{font-size:16px;font-weight:500}
+.st2 small{font-size:14px;color:var(--soft)}
+.srcl2 .ic-s{color:var(--brand);width:18px;height:18px}
+.afoot2{display:flex;justify-content:flex-end;margin-top:-8px}
+.feedback span{color:var(--soft)}
+.feedback button{color:var(--soft)}
+/* Eingabe */
+.dock{height:230px}
+.dock .fade{background:linear-gradient(180deg,rgba(244,248,251,0) 0%,rgba(244,248,251,.94) 45%,var(--page) 100%)}
+.glows .glow{opacity:.22}
+.field{height:76px;bottom:52px;border:1px solid var(--rim);box-shadow:0 10px 34px rgba(11,51,84,.10),0 0 0 6px rgba(255,255,255,.7)}
+.field input{font-size:20px;color:var(--deep)}
+.field input::placeholder{color:#6F8AA3}
+.act{width:56px;height:56px}
+.legal{position:absolute;left:50%;transform:translateX(-50%);bottom:16px;width:min(var(--col),100% - 2*var(--pad));display:flex;justify-content:center;gap:28px;font-size:14px;pointer-events:auto}
+.legal a{color:var(--soft);text-decoration:none}.legal a:hover{color:var(--deep);text-decoration:underline}
+.down{bottom:150px}
+@media (max-width:760px){
+  .user{font-size:17px;padding:14px 20px;border-radius:24px 24px 6px 24px}
+  .answer{font-size:18px}
+  .who .mark{--s:46px;padding:12px;box-shadow:0 0 0 4px var(--tint)}.mark::before{inset:-4px}
+  .facts{padding:20px 18px 6px}.fact{gap:14px}.fact .fi{width:40px;height:40px}.fact b{font-size:17px}
+  .srch{gap:12px;padding:12px 14px 12px 12px}.thumbs img{width:36px;height:36px;border-radius:10px}.srct b{font-size:15px}.srct span{font-size:13px}
+  .field{height:62px;bottom:44px}.field input{font-size:17px}.act{width:48px;height:48px}
+  .legal{gap:16px;font-size:12px;bottom:14px}
+  .down{bottom:120px}
+}
+/* Hover wie chat.myswitzerland.com */
+/* Karten: weisse Fläche dahinter wächst 2px, Schatten kommt dazu (0.2s ease-in-out) */
+.offer,.member,.srcs,.pcard,.start{position:relative;isolation:isolate;background:transparent!important;border-color:transparent!important;box-shadow:none!important;transform:none!important}
+.offer::before,.member::before,.srcs::before,.pcard::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:#fff;border:1px solid #C9DCEB;transition:inset .2s ease-in-out,box-shadow .2s ease-in-out}
+.srcs{overflow:visible}
+.flag{transition:transform .2s ease-in-out}
+/* Startkarten wie die Beispiel-Fragen: Fläche wächst 5px, Icon wird grösser */
+.start::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:rgba(255,255,255,.85);border:1px solid #C9DCEB;transition:inset .2s ease-in-out}
+.start .shead .ic{transition:transform .2s ease-in-out}
+/* Chips, Quiz-Antworten, Buttons: Fläche wird weiss, feiner Ring und weicher Schatten (0.1s) */
+.chip,.opt,.pbtn{transition:background .1s ease-in-out,box-shadow .1s ease-in-out}
+.chip{background:var(--tint);border-color:transparent}
+.opt{background:var(--tint)}
+/* Eingabe: Hof erscheint beim Überfahren und beim Tippen */
+.field{box-shadow:0 0 0 0 #DCE9F4,0 10px 34px rgba(11,51,84,.10);transition:box-shadow .2s ease-in-out}
+.field:hover,.field:focus-within,.field.listen{box-shadow:0 0 0 7px #DCE9F4,0 10px 34px rgba(11,51,84,.10)}
+#close .ic{transition:transform .2s ease-in-out}
+@media (hover:hover){
+ .offer:hover::before,.member:hover::before,.srcs:hover::before,.pcard:hover::before{inset:-2px;border-color:#9EC3E0;box-shadow:0 8px 18px rgba(11,51,84,.06),0 2px 6px rgba(11,51,84,.04)}
+ .start:hover::before{inset:-5px}
+ .start:hover .shead .ic{transform:scale(1.1)}
+ .act:hover{background:var(--brand-strong)}
+ .round:hover{background:#fff}
+ #close:hover .ic{transform:rotate(90deg)}
+ .article img{transition:scale .4s ease-in-out}
+ .article:hover img{scale:1.02}
+ .article:hover h4{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+}
+/* Startkarten gleiten gestaffelt von rechts herein */
+.start.rise{animation:none;opacity:0;translate:25% 0;transition:opacity .5s ease-in-out var(--d,0s),translate .5s ease-in-out var(--d,0s),inset .2s}
+.start.rise.on{opacity:1;translate:0 0}
+.track{padding:16px 64px 22px 12px;margin:-12px 0 -14px -12px;scroll-padding-left:12px}
+/* Quellenkarte kompakt */
+.srcs{align-self:flex-start;width:fit-content;max-width:100%;border-radius:999px}
+.srcs.open{width:100%;border-radius:20px}
+.srch{gap:10px;padding:6px 14px 6px 6px}
+.thumbs img{width:28px;height:28px;border-radius:50%;border-width:2px}
+.thumbs img+img{margin-left:-10px}
+.srct b{font-size:15px}
+.srch .chv{width:18px;height:18px}
+.srcl2{padding:0 10px 8px}
+.srcl2 a{padding:10px 6px}
+.st2 b{font-size:15px}.st2 small{font-size:13px}
+.afoot-wrap{gap:8px}
+/* Buttons: Fläche wächst wie bei den Karten, Schrift bleibt */
+.chip,.opt,.pbtn,.visit{position:relative;isolation:isolate;background:transparent!important;border-color:transparent!important;box-shadow:none!important;filter:none!important}
+.chip::before,.opt::before,.pbtn::before,.visit::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--bb);border:1px solid var(--bd,transparent);transition:inset .2s ease-in-out,background .2s ease-in-out,box-shadow .2s ease-in-out,border-color .2s}
+.chip,.opt{--bb:var(--tint)}
+.pbtn{--bb:#fff;--bd:var(--line2)}
+.visit{--bb:var(--brand)}
+@media (hover:hover){
+ .chip:hover::before,.opt:hover::before,.pbtn:hover::before{inset:-3px;background:#fff;border-color:var(--rim);box-shadow:0 4px 10px rgba(11,51,84,.06)}
+ .visit:hover::before{inset:-3px;background:var(--brand-strong);box-shadow:0 4px 10px rgba(11,51,84,.10)}
+ .act:hover,.round:hover{scale:1.06;box-shadow:0 4px 10px rgba(11,51,84,.08)}
+ .act,.round{transition:scale .2s ease-in-out,box-shadow .2s ease-in-out,background .2s}
+}
+/* Faktenkarte kompakt */
+.facts{padding:18px 20px 14px;border-radius:20px}
+.facts h3{font-size:16px;margin:0 0 8px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 48px}
+.fact{gap:12px;padding:8px;margin:0 -8px;border-radius:12px;text-decoration:none;color:inherit;transition:background .2s}
+.fact .fi{width:34px;height:34px}
+.fact .fi .ic{width:18px;height:18px}
+.fact span{font-size:13px}
+.fact b{font-size:16px;margin-top:0}
+.fact div{flex:1}
+.fact .fgo{flex:none;margin-left:auto;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#F7F8FA;color:var(--deep);transition:background .2s} /* wie Btn Round Primary Grey XS */
+.fact .fgo .ic-s{width:14px;height:14px;transition:translate .2s}
+a.fact{padding-right:16px}
+a.fact:hover{background:var(--page)}
+a.fact:hover .fgo{background:#EFF2F5}a.fact:hover .fgo .ic-s{translate:1px -1px}
+@media (max-width:760px){.fgrid{grid-template-columns:1fr}.facts{padding:16px 16px 10px}}
+/* Ruhiger: Quellen, Kontakt, Weiterfragen dezenter */
+.afoot-wrap{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px}
+.afoot2{margin:0 0 0 auto}
+.srcs::before{background:transparent;border-color:transparent}
+.srcs.open::before{background:#fff;border-color:#C9DCEB}
+.srch{padding:4px 10px 4px 4px;gap:8px}
+.thumbs img{width:22px;height:22px;border-width:1.5px;box-shadow:none}
+.thumbs img+img{margin-left:-7px}
+.srct b{font-size:14px;font-weight:400;color:var(--soft)}
+.srch .chv{width:16px;height:16px;color:var(--soft)}
+@media (hover:hover){.srcs:not(.open):hover::before{inset:0;background:var(--tint);border-color:transparent;box-shadow:none}.srcs:not(.open):hover .srct b{color:var(--deep)}}
+.feedback{font-size:13px}.feedback .ic{width:18px;height:18px}
+.pcard{padding:10px 12px;gap:12px;border-radius:16px}
+.pcard::before{background:rgba(255,255,255,.6);border-color:var(--rim)}
+.pcard img{width:36px;height:36px}
+.pt{font-size:15px}.pt span{font-size:13px}
+.pbtn{font-size:13px;padding:6px 12px}
+.pbtn.pmain{--bb:var(--brand);--bd:var(--brand);color:#fff}
+.pbtn .sm{display:none}
+@media (max-width:760px){.pbtn .lg{display:none}.pbtn .sm{display:inline}.pa{padding-left:0}}
+@media (hover:hover){.pbtn.pmain:hover::before{background:#005a94;border-color:#005a94}}
+.pbtn .ic-s{width:15px;height:15px}
+.chip{font-size:15px;padding:7px 14px;font-weight:500}
+.chip,.opt{--bb:#E8F0F7}
+@media (hover:hover){.chip:hover::before,.opt:hover::before{inset:-2px;background:#D6E6F3;border-color:transparent;box-shadow:none}.chip:hover,.opt:hover{color:var(--deep)}}
+.recs .lbl{font-size:13px}
+.who .mark{--s:44px;padding:11px;box-shadow:0 0 0 4px var(--tint)}
+.mark::before{inset:-4px}
+.srcl2 li{border-top:1px solid var(--tint)}
+.srcl2 a{border-top:0!important;margin:4px 0}
+/* Neue Inhaltstypen */
+.event{width:360px}
+.evimg{position:relative;display:block;overflow:hidden;border-radius:20px;margin-bottom:10px}
+.event img{aspect-ratio:16/9;border-radius:0;margin:0;display:block;transition:scale .3s ease-in-out}
+.evdate{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;align-items:center;background:#fff;color:var(--deep);font-size:13px;font-weight:500;padding:5px 10px;border-radius:999px}
+.event .pre{font-size:13px}.event h4{font-size:20px}.event p{font-size:15px;color:var(--soft)}
+.event .meta{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--soft)}
+.event .meta span:first-child{display:flex;gap:4px;align-items:center}
+.event .meta .go{margin-left:auto}
+.elist{border:1px solid var(--rim);border-radius:20px;background:rgba(255,255,255,.6);padding:12px 12px 8px;display:flex;flex-direction:column}
+.elist h3{margin:4px 8px 6px;font-size:16px;font-weight:500;color:var(--deep)}
+.erow{display:flex;align-items:center;gap:14px;padding:8px;border-radius:12px;text-decoration:none;color:inherit;transition:background .2s}
+.erow{position:relative}.erow+.erow::before{content:"";position:absolute;left:8px;right:8px;top:0;height:1px;background:var(--tint);transition:opacity .2s}.erow:hover::before,.erow:hover+.erow::before{opacity:0}
+.erow{isolation:isolate}.erow::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--page);opacity:0;transform:scale(.97);transition:opacity .2s ease-in-out,transform .2s ease-in-out}
+.erow:hover::after{opacity:1;transform:scale(1)}
+.edate{width:44px;flex:none;display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--soft);line-height:1.1}
+.edate b{font-size:18px;color:var(--brand);font-weight:500}
+.et{flex:1;min-width:0;display:flex;flex-direction:column}
+.et b{font-size:15px;font-weight:500;color:var(--deep)}.et small{font-size:13px;color:var(--soft)}
+.ego{width:16px;height:16px;color:var(--deep);opacity:1;transition:opacity .2s,translate .2s;flex:none}
+.erow:hover .ego{opacity:1;translate:2px 0}
+.mtag{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--brand);background:var(--tint);padding:3px 8px;border-radius:999px;white-space:nowrap}
+.mtag .bm{width:12px;height:12px}
+.eall{display:flex;gap:6px;align-items:center;align-self:flex-start;margin:6px 8px 4px;font-size:14px;color:var(--brand);text-decoration:none;font-weight:500}
+.dico{width:36px;height:36px;border-radius:10px;background:var(--tint);color:var(--brand);display:grid;place-items:center;flex:none}
+.dico .ic{width:18px;height:18px}
+.advice{min-height:320px}
+.pillar{display:flex;align-items:center;gap:14px;padding:8px 16px 8px 8px;border:1px solid var(--rim);border-radius:20px;background:rgba(255,255,255,.6);text-decoration:none;color:inherit;transition:background .2s}
+.pillar:hover{background:#fff}
+.pillar img{width:96px;height:64px;object-fit:cover;border-radius:14px;flex:none}
+.pl{flex:1;display:flex;flex-direction:column;gap:1px}
+.pk{font-size:14px;color:var(--brand);font-weight:500}
+.pl b{font-size:16px;font-weight:500;color:var(--deep)}.pl small{font-size:13px;color:var(--soft)}
+.pgo{width:16px;height:16px;color:var(--brand);transition:translate .2s;flex:none}
+.pillar:hover .pgo{translate:2px -2px}
+.snet{border:1px solid var(--rim);border-radius:20px;background:rgba(255,255,255,.6);padding:14px 16px}
+.snh{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--soft);margin-bottom:10px}
+.snh .ic{color:var(--brand)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.slink{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:var(--page);text-decoration:none;color:inherit;transition:background .2s,box-shadow .2s}
+.slink:hover{background:#fff;box-shadow:0 0 0 1px var(--rim)}
+.slink b{font-size:14px;font-weight:500;color:var(--deep)}.slink small{font-size:12px;color:var(--soft);line-height:1.35}
+.mhint{display:flex;align-items:center;gap:10px;padding:8px 14px;border:0;border-radius:999px;background:var(--tint);color:var(--deep);font:inherit;font-size:14px;cursor:pointer;align-self:flex-start;text-align:left;transition:background .2s}
+.mhint .bm{width:16px;height:16px;color:var(--brand);flex:none}
+.mgo{display:flex;align-items:center;gap:2px;color:var(--brand);font-weight:500;white-space:nowrap}
+.mhint:hover{background:#D6E6F3}
+.kmember{width:300px}
+.kmember .mb{padding:24px 20px 16px}
+.kmember .pre{min-height:40px;padding-right:76px}
+.kmember h4{font-size:19px;line-height:1.25;padding-right:0}
+.kmember .logo{top:20px;right:20px;width:64px;height:64px;border-radius:12px;padding:8px;border:1px solid var(--line)}
+.kmember .logo.mono{display:grid;place-items:center;background:var(--tint);color:var(--brand);font-weight:700;font-size:18px;border:0}
+.kmember .mfoot{padding:12px 20px 16px}
+.rsel{position:relative;display:inline-flex;align-items:center;align-self:flex-start;min-width:280px;height:48px;border-radius:999px;background:#fff;border:1px solid var(--rim);color:var(--deep)}
+.rsel>.ic-s:first-of-type{position:absolute;left:16px;color:var(--brand);pointer-events:none}
+.rsel .chv{position:absolute;right:16px;color:var(--soft);pointer-events:none}
+.rsel select{appearance:none;-webkit-appearance:none;width:100%;height:100%;border:0;background:transparent;border-radius:999px;padding:0 44px 0 44px;font:inherit;font-size:16px;color:var(--deep);cursor:pointer}
+.rsel select:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.rsel:has(select:disabled){opacity:.6}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.mhwrap{display:flex;align-items:center;gap:0;padding-right:4px;border-radius:999px;background:var(--tint);align-self:flex-start;max-width:100%;overflow:hidden;transition:height .3s ease,opacity .2s ease,margin .3s ease}
+.mhwrap.gone{height:0!important;opacity:0;margin-top:-12px}
+.mhx{width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--soft);display:grid;place-items:center;cursor:pointer;flex:none;transition:background .15s,color .15s}
+.mhwrap .mhint{background:transparent}
+.mhwrap:has(.mhint:hover){background:#D6E6F3}
+.mhx:hover,.mhx:focus-visible{background:#fff;color:var(--deep)}
+.mhx svg{width:16px;height:16px}
+.notice{display:flex;gap:14px;padding:14px 16px;border-radius:20px;background:var(--tint)}
+.mapcard{display:block;width:100%;padding:0;text-align:left;border-radius:20px;background:#fff;overflow:hidden;cursor:pointer;box-shadow:0 6px 22px rgba(11,51,84,.06);transition:box-shadow .2s ease-in-out}
+.mapcard:hover{box-shadow:0 10px 28px rgba(11,51,84,.12)}
+.mapcard.ch{max-width:560px} /* ganze Schweiz: schmaler, damit die Grundkarte bis an den Rand reicht */
+.mapcard .mc-map{height:300px;background:var(--tint);pointer-events:none}
+.mapcard .mc-map .leaflet-control-attribution{font-size:10px;background:rgba(255,255,255,.75)}
+.mapcard .mc-foot{display:flex;align-items:center;gap:16px;padding:16px 20px}
+.mapcard .mc-t{flex:1;min-width:0}
+.mapcard .mc-t b{display:block;font-size:17px;font-weight:500;color:var(--deep)}
+.mapcard .mc-t span{display:block;font-size:14px;color:var(--soft);margin-top:2px}
+.mapcard .mc-go{flex:none;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border-radius:999px;background:var(--brand);color:#fff;font-size:15px;font-weight:500}
+.mapcard:hover .mc-go{background:var(--brand-strong)}
+@media (max-width:760px){.mapcard .mc-map{height:220px}.mapcard .mc-foot{flex-wrap:wrap;padding:14px 16px}.mapcard .mc-go{width:100%;justify-content:center}}
+.nic{width:36px;height:36px;border-radius:50%;background:#fff;color:var(--brand);display:grid;place-items:center;flex:none}
+.nic .ic{width:18px;height:18px}
+.notice b{font-size:15px;font-weight:500;color:var(--deep)}.notice p{margin:2px 0 0;font-size:14px;color:var(--soft);line-height:1.45}
+@media (max-width:760px){.event{width:280px}.pillar img{width:72px;height:56px}.mtag{display:none}.mhint{border-radius:16px;flex-wrap:wrap}.mhwrap{border-radius:16px;align-items:flex-start;padding-top:4px}}
+/* Event-Karten nach Designsystem */
+.evc{width:340px;display:flex;flex-direction:column;text-decoration:none;color:inherit}
+.evc .evimg{position:relative;display:block;aspect-ratio:1/1;border-radius:28px;overflow:hidden;margin-bottom:16px}
+.evc .evimg img{width:100%;height:100%;object-fit:cover;display:block;transition:scale .3s ease-in-out}
+.evc:hover .evimg img{scale:1.03}
+.dbadge{position:absolute;top:12px;right:12px;background:#fff;border-radius:16px;padding:8px 12px;display:grid;grid-template-columns:auto auto;column-gap:4px;align-items:baseline;line-height:1;color:var(--deep)}
+.dbadge small{font-size:14px;font-weight:500}
+.dbadge b{font-size:28px;font-weight:700;grid-column:2;justify-self:end}
+.dbadge small+b{grid-column:2}
+.dbadge span{grid-column:2;justify-self:end;font-size:18px;font-weight:500;margin-top:4px}
+.evtop{position:absolute;left:0;bottom:0;background:var(--brand);color:#fff;font-size:14px;font-weight:500;padding:6px 28px 6px 18px;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 100%,0 100%);letter-spacing:.03em}
+.evpre{color:var(--brand);font-weight:700;font-size:15px}
+.evc h4{margin:6px 0 0;font-size:21px;line-height:1.25;font-weight:700;color:var(--deep)}
+.evfoot{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:14px;color:var(--soft)}
+.evgo{width:30px;height:30px;border-radius:50%;background:#EFF2F5;display:grid;place-items:center;color:var(--deep);flex:none;transition:background .2s}
+.evgo .ic-s{width:14px;height:14px;transition:translate .2s}
+.evc:hover .evgo{background:#fff}.evc:hover .evgo .ic-s{translate:2px -2px}
+.evlist{display:flex;flex-direction:column}
+.evlist h3{margin:4px 0 4px;font-size:16px;font-weight:500;color:var(--deep)}
+.evrow{display:flex;gap:20px;align-items:center;padding:14px 0;border-bottom:1px solid var(--tint);text-decoration:none;color:inherit}
+.evrt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.evrt b{font-size:17px;font-weight:700;color:var(--deep);line-height:1.3;transition:color .2s}
+.evrow:hover .evrt b{color:var(--brand)}
+.evmeta{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--soft);margin-top:2px}
+.evthumb{position:relative;width:112px;height:112px;border-radius:20px;overflow:hidden;flex:none}
+.evthumb img{width:100%;height:100%;object-fit:cover;display:block;transition:scale .3s ease-in-out}
+.evrow:hover .evthumb img{scale:1.05}
+.evthumb .dbadge{top:6px;right:6px;border-radius:12px;padding:5px 8px}
+.evthumb .dbadge b{font-size:20px}.evthumb .dbadge span{font-size:13px;margin-top:2px}.evthumb .dbadge small{font-size:11px}
+.evlist .eall{margin:10px 0 0}
+@media (max-width:760px){.evc{width:270px}.evc h4{font-size:18px}.evthumb{width:88px;height:88px}.evrt b{font-size:15px}.evlist .mtag{display:none}}
+.steps{transition:height .35s ease-in-out,opacity .25s ease-in-out,margin .35s ease-in-out}.steps.out{opacity:0;overflow:hidden;margin-top:0;margin-bottom:0}
+/* Kacheln ohne Rahmen */
+.offer::before,.member::before,.srcs.open::before,.pcard::before,.start::before{border-color:transparent!important}
+.facts,.elist,.pillar,.snet{border-color:transparent!important;background:#fff}
+@media (hover:hover){.offer:hover::before,.member:hover::before,.srcs:hover::before,.pcard:hover::before,.start:hover::before{border-color:transparent!important}}
+.nlink{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:14px;font-weight:500;color:var(--brand);text-decoration:none}.nlink .ic-s{transition:translate .2s}.nlink:hover .ic-s{translate:2px -2px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:#fff;border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:2px}
+.stat b{font-size:26px;font-weight:700;color:var(--brand);line-height:1.1}
+.stat span{font-size:13px;color:var(--soft);line-height:1.3}
+.dico.mono{font-size:13px;font-weight:700;letter-spacing:.02em}
+@media (max-width:760px){.stats{grid-template-columns:1fr 1fr}.stat b{font-size:22px}}
+.tav{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--page);color:var(--brand)}
+.contact .tav{width:44px;height:44px}
+.cite{display:inline-grid;place-items:center;min-width:1.55em;height:1.55em;padding:0 .4em;margin-left:.25em;border-radius:999px;background:var(--tint);color:var(--brand);font-size:max(.6em,11px);font-weight:500;line-height:1;vertical-align:.5em;cursor:pointer;font-style:normal;transition:background .15s,color .15s}
+.cite:hover,.cite:focus-visible{background:var(--brand);color:#fff}
+.cite .w{animation:none;opacity:1}
+.srcl2 li.hl a{background:var(--tint)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.w{opacity:1}}
+/* Einheitliche Antwortkarten: weiss, Radius 20, ohne Ruheschatten */
+.mapcard{box-shadow:none}.quiz{border-radius:20px;box-shadow:none}
+/* Pfeile: ↗ im grauen Kreis nur für externe Links, sonst einfacher Pfeil nach rechts */
+.fact .fgo-r{flex:none;margin-left:auto;width:16px;height:16px;color:var(--deep);transition:translate .2s}a.fact:hover .fgo-r{translate:2px 0}
+.evgo{background:none;width:16px;height:16px}.evgo .ic-s{width:16px;height:16px}.evc:hover .evgo{background:none}.evc:hover .evgo .ic-s{translate:2px 0}
+.pgo{color:var(--deep)}.pillar .ic-s.pgo{width:22px;height:22px;margin-right:4px}.pillar:hover .pgo{translate:2px 0}.nlink:hover .ic-s{translate:2px 0}
+/* Tags einheitlich: Fläche hell (Neutral/100) und Text Dunkel */
+.tag,.start .tag,.mtag,.mtags span{background:#EFF2F5;color:var(--deep);border:0;border-radius:4px;font-size:12px;font-weight:400;padding:3px 8px;line-height:1.3}
+.mtag .bm{color:var(--deep)}
+/* Hover einheitlich (überall gleich, etwas dezenter als vorher):
+   Flächen wachsen 2px, runde Buttons 5 %, Bilder 2 %. Icon und Schrift bleiben stehen. */
+.round,.act,.vround,.cnav button,.down{transition:background .2s ease-in-out,scale .2s ease-in-out,box-shadow .2s ease-in-out}
+.round>*,.act>*,.vround>*,.cnav button>*,.down>*{transition:scale .2s ease-in-out}
+.erow::after{transform:none;inset:2px;transition:opacity .2s ease-in-out,inset .2s ease-in-out}
+@media (hover:hover){
+ .offer:hover::before,.member:hover::before,.srcs:hover::before,.pcard:hover::before,.start:hover::before,
+ .chip:hover::before,.opt:hover::before,.pbtn:hover::before,.visit:hover::before{inset:-2px}
+ .start:hover .shead .ic{transform:none}
+ .round:hover,.act:hover,.vround:hover,.cnav button:hover:not(:disabled),.down:hover{scale:1.05}
+ /* Inhalt im selben Mass zurück: Icon und Schrift bleiben gleich gross */
+ .round:hover>*,.act:hover>*,.vround:hover>*,.cnav button:hover:not(:disabled)>*,.down:hover>*{scale:.9524}
+ .erow:hover::after{inset:0;transform:none}
+ .article:hover img,.evc:hover .evimg img,.evrow:hover .evthumb img{scale:1.02}
+}
+/* Hover ohne Schatten (feine Ränder bleiben) */
+@media (hover:hover){
+ .start:hover{box-shadow:none}
+ .start:hover::before,.offer:hover::before,.member:hover::before,.srcs:hover::before,.pcard:hover::before,
+ .chip:hover::before,.opt:hover::before,.pbtn:hover::before,.visit:hover::before{box-shadow:none}
+ .act:hover,.round:hover,.mapcard:hover{box-shadow:none}
+}
+/* Angebots- und Beratungskarten sind klickbar: Hand-Cursor */
+.offer{cursor:pointer}
+.offer:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+/* Mitglieder-Cards ganz klickbar: Hand-Cursor */
+.member{cursor:pointer}
+.member:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+/* Klickbare Karten: beim Hover färbt sich die Kartenfläche (Fläche), Schrift bleibt */
+.offer::before,.member::before{transition:inset .2s ease-in-out,background .2s ease-in-out}
+/* Hover-Farbe: neutrales Hellgrau (Neutral/100, wie Btn Round Hover), dazu weiterhin 2px grösser */
+@media (hover:hover){.offer:hover::before,.member:hover::before{inset:-2px;background:#EFF2F5}}
+.offer:focus-visible::before,.member:focus-visible::before{background:#EFF2F5}
+/* ===== Hover 1b (aus hover-konzepte.html): Karte wird 3px kleiner, helle Kontur (Swissmem-Blau 25 %),
+   Band sitzt 3px eingerückt und bleibt stehen; bei Bildkarten schrumpft der Bildrahmen, das Bild zoomt auf 105 %.
+   Tempo wie myswitzerland.com: Rahmen 0,5 s ease, Bild 1 s mit langem Ausklang. ===== */
+:root{--hv:.5s ease;--hg:3px}
+.offer,.member{--cr:24px}.start{--cr:12px}
+.offer::before,.member::before,.start::before{outline:1px solid transparent;outline-offset:-1px;transition:inset var(--hv),border-radius var(--hv),outline-color var(--hv)}
+.offer:focus-visible::before,.member:focus-visible::before{background:#fff}
+.fclip{position:absolute;inset:0;border-radius:24px;overflow:hidden;pointer-events:none;transition:inset var(--hv),border-radius var(--hv)}
+.fclip .flag{top:var(--hg);right:var(--hg);border-radius:0 calc(24px - var(--hg)) 0 0;transition:top var(--hv),right var(--hv)}
+.article .aimg,.evc .evimg{position:relative;display:block;overflow:hidden;clip-path:inset(0 round var(--r));transition:clip-path var(--hv)}
+.article .aimg{--r:24px;border-radius:24px;margin-bottom:12px}
+.article .aimg img{margin:0;border-radius:0;display:block}
+.evc .evimg{--r:28px}
+.article .aimg::after,.evc .evimg::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:var(--r);box-shadow:inset 0 0 0 1px transparent;transition:inset var(--hv),border-radius var(--hv),box-shadow var(--hv)}
+.article .aimg img,.evc .evimg img{transition:scale 1s cubic-bezier(.11,.74,.35,.92)}
+.evtop{left:var(--hg);bottom:var(--hg);border-radius:0 0 0 calc(28px - var(--hg))}
+@media (hover:hover){
+ .offer:hover::before,.member:hover::before,.start:hover::before{inset:var(--hg);border-radius:calc(var(--cr) + var(--hg));outline-color:rgba(0,114,186,.25);box-shadow:none}
+ .offer:hover::before,.member:hover::before{background:#fff}
+ .offer:hover .fclip{inset:var(--hg);border-radius:calc(24px + var(--hg))}
+ .offer:hover .fclip .flag{top:0;right:0}
+ .article:hover .aimg,.evc:hover .evimg{clip-path:inset(var(--hg) round calc(var(--r) + var(--hg)))}
+ .article:hover .aimg::after,.evc:hover .evimg::after{inset:var(--hg);border-radius:calc(var(--r) + var(--hg));box-shadow:inset 0 0 0 1px rgba(0,114,186,.25)}
+ .article:hover .aimg img,.evc:hover .evimg img{scale:1.05}
+}
+/* Feedback-Daumen: beim Hover dunkler (Text Dunkel) */
+.feedback button{transition:color .2s ease,opacity .2s ease}
+@media (hover:hover){.feedback button:not([aria-pressed=true]):hover{color:var(--deep);opacity:1}}
+/* Runter-Button: Zentrierung über translate statt transform, damit die Hover-Skalierung aus der Mitte kommt */
+.down{transform:none;translate:-50% 0}
+/* Karten-Hover 1b: ganze Karte schrumpft sichtbar mit, damit durchgehende Linien (z. B. Trennlinie über dem Fuss) an der neuen Kante enden.
+   Ruhezustand mit Luft nach aussen, damit der Fokusrahmen sichtbar bleibt. */
+.offer,.member,.start{clip-path:inset(-8px round calc(var(--cr) + 8px));transition:clip-path var(--hv)}
+@media (hover:hover){.offer:hover,.member:hover,.start:hover{clip-path:inset(var(--hg) round calc(var(--cr) + var(--hg)))}}
+/* Kopfzeile ohne Fläche: Logo verschwindet beim Scrollen, Buttons bleiben */
+.top{position:absolute;top:0;left:0;right:0;background:transparent!important;pointer-events:none}
+.top>*{pointer-events:auto}
+.scroll{padding-top:var(--head)}
+.brandline{transition:opacity .3s ease,translate .3s ease}
+.app.scrolled .brandline{opacity:0;translate:0 -8px;pointer-events:none}
+.top .round{border-color:transparent;background:#fff;box-shadow:0 2px 8px rgba(18,19,23,.08),0 0 1px rgba(18,19,23,.04)}
+@media (hover:hover){.top .round:hover{background:#fff;box-shadow:0 4px 12px rgba(18,19,23,.12),0 0 1px rgba(18,19,23,.04)}}
+/* Schein unten: drei weiche Kreise, langsam animiert */
+.glows .glow{will-change:translate,scale;animation:var(--ga) ease-in-out infinite alternate}
+.glows .glow.g1{--ga:glow1 17s;opacity:.45;bottom:-160px}
+.glows .glow.g2{--ga:glow2 21s -7s;left:calc(50% - var(--col)/2 + 160px);bottom:-200px;width:440px;height:300px;background:#0072BA;opacity:.22}
+.glows .glow.g3{--ga:glow3 25s -12s;left:calc(50% - var(--col)/2 - 360px);bottom:-180px;width:380px;height:280px;background:#7DBDEA;opacity:.36}
+@keyframes glow1{0%{translate:-60px 10px;scale:.9;opacity:.38}50%{translate:220px -40px;scale:1.2;opacity:.5}100%{translate:420px 0;scale:.95;opacity:.42}}
+@keyframes glow2{0%{translate:120px 20px;scale:.9;opacity:.16}50%{translate:-200px -30px;scale:1.2;opacity:.26}100%{translate:-420px 10px;scale:1;opacity:.2}}
+@keyframes glow3{0%{translate:0 0;scale:1.1;opacity:.3}50%{translate:300px -40px;scale:.9;opacity:.4}100%{translate:600px -10px;scale:1.15;opacity:.32}}
+@media (max-width:760px){
+ .glows .glow.g2{left:30%;width:240px;height:180px;bottom:-140px;filter:blur(70px)}
+ .glows .glow.g3{left:-140px;width:220px;height:170px;bottom:-130px;filter:blur(70px)}
+}
+@media (prefers-reduced-motion:reduce){.glows .glow{animation:none}}
+/* Schein hinter den Inhalten; Inhalt blendet per Maske aus statt per Fläche */
+.glows{position:absolute;left:0;right:0;bottom:0;height:230px;pointer-events:none;z-index:0}
+.scroll{z-index:1;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 230px),rgba(0,0,0,.06) calc(100% - 126px),transparent 100%);mask-image:linear-gradient(to bottom,#000 calc(100% - 230px),rgba(0,0,0,.06) calc(100% - 126px),transparent 100%)}
+.dock .fade{display:none}
+/* Quellen mit Datum */
+.st2 time{white-space:nowrap}
+/* Themenseite-Karte: quadratisches Bild, Hover wie 1b */
+.pillar{position:relative;--cr:20px;clip-path:inset(0 round var(--cr));transition:clip-path var(--hv)}
+.pillar::after{content:"";position:absolute;inset:0;border-radius:var(--cr);box-shadow:inset 0 0 0 1px transparent;pointer-events:none;transition:inset var(--hv),border-radius var(--hv),box-shadow var(--hv)}
+.pimg{position:relative;flex:none;width:96px;height:96px;border-radius:14px;overflow:hidden;clip-path:inset(0 round 14px);transition:clip-path var(--hv)}
+.pimg img,.pillar .pimg img{width:100%;height:100%;object-fit:cover;border-radius:0;display:block;transition:scale 1s cubic-bezier(.11,.74,.35,.92)}
+@media (max-width:760px){.pimg{width:72px;height:72px}.pillar{align-items:flex-start}.pillar .pgo{display:none}.pillar .pimg{order:2}.pillar{padding:8px 8px 8px 16px}}
+@media (hover:hover){
+ .pillar:hover{clip-path:inset(var(--hg) round calc(var(--cr) + var(--hg)))}
+ .pillar:hover::after{inset:var(--hg);border-radius:calc(var(--cr) + var(--hg));box-shadow:inset 0 0 0 1px rgba(0,114,186,.25)}
+ .pillar:hover .pimg{clip-path:inset(var(--hg) round calc(14px + var(--hg)))}
+ .pillar:hover .pimg img{scale:1.05}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M13.4733 5H21V18.2102L16.14 22V18.2102H6V12.2941" stroke-width="1.5" fill="none" stroke-miterlimit="10" stroke-linejoin="round" stroke="currentColor"/><path d="M10 5.00002C7.74328 5.00002 6.00049 3.25689 6.00049 1C6.00049 3.25689 4.25672 5.00021 2 5.00021C4.25672 5.00021 5.9997 6.74311 5.9997 9C5.9997 6.74311 7.74328 5.00002 10 5.00002Z" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke="currentColor"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></g></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9"/><path d="M4.5 4.5V9H9"/></g></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></g></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow-r" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M10 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow-ru" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-edu" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2.5 9.5L12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5v4.2c1.5 1.4 3.4 2.1 5.5 2.1s4-.7 5.5-2.1v-4.2M21.5 9.5v5"/></g></symbol>
+  <symbol id="i-team" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="8" r="3"/><circle cx="5.5" cy="10" r="2.2"/><circle cx="18.5" cy="10" r="2.2"/><path d="M6.5 19a5.5 5.5 0 0 1 11 0M2 18a3.6 3.6 0 0 1 4.5-3.4M22 18a3.6 3.6 0 0 0-4.5-3.4"/></g></symbol>
+  <symbol id="i-duo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="9" cy="8.5" r="3.2"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M3 19a6 6 0 0 1 12 0M15 14.5a4.6 4.6 0 0 1 6 4.5"/></g></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="8" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/></g></symbol>
+  <symbol id="i-cog" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.8l1.6 2.3 2.7-.7.6 2.7 2.7.6-.7 2.7 2.3 1.6-2.3 1.6.7 2.7-2.7.6-.6 2.7-2.7-.7L12 21.2l-1.6-2.3-2.7.7-.6-2.7-2.7-.6.7-2.7L2.8 12l2.3-1.6-.7-2.7 2.7-.6.6-2.7 2.7.7z"/></g></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx=".5"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></g></symbol>
+  <symbol id="i-scales" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M8 20h8M5 7h14M12 4.5L5 7M12 4.5L19 7"/><path d="M5 7l-2.5 6a2.5 2.5 0 0 0 5 0zM19 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/></g></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></g></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 5h12v8H8l-5 4z"/><path d="M15 9h6v8l-4-3h-6v-1"/></g></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></g></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.5 3.5l3 .5 1.2 3.6-2 1.5a12 12 0 0 0 6.2 6.2l1.5-2 3.6 1.2.5 3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><path d="M21 3L3 10.5l7 2.5 2.5 7zM10 13l11-10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-case" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 12h18M10 12v2h4v-2"/></g></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></g></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6.5" y="5" width="3.5" height="14" rx="1"/><rect x="14" y="5" width="3.5" height="14" rx="1"/></g></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arc" viewBox="-2 -2 43 45"><path d="M27.9669 7.48224C28.8218 5.02439 30.165 2.87055 31.8481 1.09166L30.6947 0C28.8633 1.93551 27.3967 4.2782 26.4616 6.96082C24.0323 14.0045 25.9043 21.5043 30.6947 26.5729L31.8481 25.4739C27.451 20.8263 25.7274 13.9511 27.9669 7.48224Z" fill="currentColor"/><path d="M24.8596 30.8674C29.7044 32.5542 33.1774 36.4261 34.5344 40.9945L38.3612 39.8614C36.6375 34.1028 32.2681 29.2295 26.1622 27.1125C22.539 25.8614 18.8071 25.7408 15.3479 26.5726L16.27 30.451C19.0245 29.7868 21.9826 29.8789 24.8596 30.8674Z" fill="currentColor"/><path d="M22.9953 13.3467C22.9196 13.5985 22.8438 13.8509 22.7562 14.1017C19.473 23.5748 9.55316 28.8589 0 26.566L0.652231 23.8603C8.82078 25.8189 17.3155 21.2929 20.1243 13.186C20.1557 13.0786 20.1902 12.9709 20.225 12.8626C20.2648 12.7388 20.3049 12.614 20.3408 12.4877L23.0142 13.2837C23.0079 13.3047 23.0016 13.3257 22.9953 13.3467Z" fill="currentColor"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></g></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></g></symbol>
+  <symbol id="i-net" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="2.6"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M6.6 7.3l3.4 3M17.4 7.3l-3.4 3M6.6 16.7l3.4-3M17.4 16.7l-3.4-3"/></g></symbol>
+  <symbol id="i-leaf" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-9 5-14 15-14 0 10-5 15-14 15"/><path d="M5 19c3-4 6-7 10-9"/></g></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7L11.5 6.8"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/></g></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></g></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M3 20c5-2 8-7 9-15M12 5c1 6 5 11 10 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-thumb" viewBox="0 0 24 24"><path d="M7 10v10H4V10zM7 10l4-7c1.5 0 2.5 1.2 2.2 2.7L12.6 9H19a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.8 20H7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+ </defs>
+</svg>
+
+<div class="app" id="app">
+ <header class="top">
+  <div class="brandline"><a class="logo" href="#" aria-label="Swissmem"><img src="logo.svg" alt="Swissmem" width="117" height="34"></a><span class="sep" aria-hidden="true"></span><span class="ttl">Assistent</span>
+   <button class="info" aria-label="Hinweis zum KI-Assistenten" aria-expanded="false" aria-controls="tip"><svg class="ic"><use href="#i-info"/></svg></button>
+   <div class="tip" id="tip" role="tooltip" hidden><b>Hinweis</b>Die Antworten werden mit KI erstellt und können Fehler enthalten. Verbindlich sind die Angaben im jeweiligen Angebot.</div></div>
+  <button class="round" id="reset" aria-label="Chat zurücksetzen" title="Zurücksetzen"><svg class="ic"><use href="#i-reset"/></svg></button>
+  <button class="round" id="close" aria-label="Assistent schliessen" title="Schliessen"><svg class="ic"><use href="#i-close"/></svg></button>
+ </header>
+
+ <div class="glows" aria-hidden="true"><div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div></div>
+ <main class="scroll" id="scroll">
+  <div class="col" id="log"></div>
+ </main>
+
+ <div class="dock">
+  
+  <button class="down" id="down" hidden aria-label="Nach unten scrollen"><svg class="ic"><use href="#i-down"/></svg></button>
+  <form class="field" id="form" autocomplete="off">
+   <input id="q" placeholder="Stellen Sie Ihre Frage" aria-label="Frage an den Assistenten">
+   <button class="act" id="act" type="button" aria-label="Spracheingabe"><svg class="ic mic"><use href="#i-mic"/></svg><svg class="ic send"><use href="#i-up"/></svg></button>
+   <div class="vrec" id="vrec" role="group" aria-label="Sprachaufnahme" hidden>
+    <button class="vround" id="vx" type="button" aria-label="Aufnahme abbrechen"><svg class="ic"><use href="#i-close"/></svg></button>
+    <canvas class="vwave" id="vwave" aria-hidden="true"></canvas>
+    <span class="vtime" id="vtime" aria-live="off">0:00</span>
+    <button class="vround" id="vstop" type="button" aria-label="Aufnahme beenden, Text bearbeiten"><span class="sq"></span></button>
+    <button class="act vsend" id="vsend" type="button" aria-label="Aufnahme senden"><svg class="ic"><use href="#i-up"/></svg></button>
+   </div>
+  </form>
+  <nav class="legal" aria-label="Rechtliches"><a href="#">Datenschutz</a><a href="#">Haftungsausschluss</a><a href="#">Feedback</a></nav>
+ </div>
+</div>
+
+<div class="closed-note" id="closedNote">
+ <div><p style="color:var(--muted);margin-bottom:16px">Der Assistent wurde geschlossen.</p>
+ <button class="openbtn" id="reopen"><svg class="ic"><use href="#i-spark"/></svg>Assistent öffnen</button></div>
+</div>
+
+<script src="mitglieder-karte.js?v=7"></script>
+<script>
+const $=s=>document.querySelector(s);
+const log=$('#log'), scroll=$('#scroll'), form=$('#form'), q=$('#q'), act=$('#act');
+const ic=(id,c='ic')=>`<svg class="${c}"><use href="#i-${id}"/></svg>`;
+const el=(html)=>{const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstElementChild};
+const C=n=>`<sup class="cite" role="button" tabindex="0" data-n="${n}" aria-label="Quelle ${n} anzeigen">${n}</sup>`;
+function openCite(b){ let a=b.closest('.answer,.facts,.notice,.stats,.elist'); let x=a; while(x&&!(x.classList&&x.classList.contains('afoot-wrap'))) x=x.nextElementSibling; const sc=x&&x.querySelector('.srcs'); if(!sc) return; sc.classList.add('open'); sc.querySelector('.srch').setAttribute('aria-expanded',true); const li=sc.querySelectorAll('.srcl2 li')[+b.dataset.n-1]; if(li){ sc.querySelectorAll('li.hl').forEach(e=>e.classList.remove('hl')); li.classList.add('hl'); li.scrollIntoView({block:'nearest',behavior:'smooth'}); setTimeout(()=>li.classList.remove('hl'),1800); } }
+document.addEventListener('click',e=>{const b=e.target.closest('.cite'); if(b){ e.preventDefault(); openCite(b); }});
+document.addEventListener('keydown',e=>{const b=e.target.closest&&e.target.closest('.cite'); if(b&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); openCite(b); }});
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let busy=false, started=false, cur=null;
+const MARKP='<path class="p p1" d="M27.9669 7.48224C28.8218 5.02439 30.165 2.87055 31.8481 1.09166L30.6947 0C28.8633 1.93551 27.3967 4.2782 26.4616 6.96082C24.0323 14.0045 25.9043 21.5043 30.6947 26.5729L31.8481 25.4739C27.451 20.8263 25.7274 13.9511 27.9669 7.48224Z"/><path class="p p2" d="M24.8596 30.8674C29.7044 32.5542 33.1774 36.4261 34.5344 40.9945L38.3612 39.8614C36.6375 34.1028 32.2681 29.2295 26.1622 27.1125C22.539 25.8614 18.8071 25.7408 15.3479 26.5726L16.27 30.451C19.0245 29.7868 21.9826 29.8789 24.8596 30.8674Z"/><path class="p p3" d="M22.9953 13.3467C22.9196 13.5985 22.8438 13.8509 22.7562 14.1017C19.473 23.5748 9.55316 28.8589 0 26.566L0.652231 23.8603C8.82078 25.8189 17.3155 21.2929 20.1243 13.186C20.1557 13.0786 20.1902 12.9709 20.225 12.8626C20.2648 12.7388 20.3049 12.614 20.3408 12.4877L23.0142 13.2837C23.0079 13.3047 23.0016 13.3257 22.9953 13.3467Z"/>';
+const markHTML=(c='')=>`<span class="mark ${c}" aria-hidden="true"><svg viewBox="-0.6 0 38.4 41">${MARKP}</svg></span>`;
+
+const OFFERS=[
+ ['Fachvorgesetzte Teamleiter/in – Basis Modul','Der ideale Einstieg in die erste Führungsfunktion.','18.1.2027','Kursbestätigung','fuehrung'],
+ ['CAS Leadership in der Tech-Industrie','Für leitende Ingenieurinnen, Ingenieure und Führungskräfte aus dem technischen Umfeld.','3.11.2027','CAS','fuehrung'],
+ ['Komplexe Inhalte wirkungsvoll vermitteln','Sprache, die ankommt. Botschaft, die wirkt. Auftritt, der überzeugt.','27.9.2027','Kursbestätigung','fuehrung'],
+ ['Optimierungsexpert/in Lean Manager/in','Die wichtigsten Lean-Werkzeuge kennen und die Lean-Kultur im Team leben.','10.3.2027','Swissmem-Zertifikat','lean'],
+ ['Produktionsleiter/in Industrie HFP','Vorbereitung auf die Höhere Fachprüfung mit eidg. Diplom.','22.1.2027','Eidg. Diplom','lean'],
+ ['Berufsbildner/in in Lehrbetrieben – technische Berufe','Mit FUTUREMEM. Qualifikation zur Ausbildung technischer Lernender.','11.3.2027','Eidg. anerkannt','berufsbildung']];
+const OFFER_CAT={'Führung & Kommunikation':'fuehrung','Lean & Produktion':'lean','Berufsbildung':'berufsbildung'};
+const INHOUSE=['Rollenwechsel vom Kollegen zum Vorgesetzten','Umgang mit Zeitdruck und Stress, Förderung mentaler Gesundheit','Einführung oder Weiterentwicklung eines Shopfloor-Managements','Konflikte und schwierige Gesprächssituationen','Projekte mit der Lean-Six-Sigma-Green-Belt-Methode','Teams führen und Umgang mit Veränderungen','Firmeninternes Projektmanagement entwickeln und einführen'];
+const MORE=[
+ ['Instandhaltung 4.0','Predictive Maintenance verstehen und im Betrieb einführen.','3.3.2027','2 Tage'],
+ ['Qualitätsmanagement Basis','ISO 9001 im Alltag umsetzen – kompakt und praxisnah.','17.3.2027','3 Tage'],
+ ['Arbeitssicherheit für Vorgesetzte','Pflichten kennen, Risiken erkennen, Massnahmen ableiten.','8.4.2027','1 Tag']];
+const ARTICLES=[
+ ['Führung','Wie gute Führung Fachkräfte im Betrieb hält','Drei KMU zeigen, wie sie Mitarbeitende gezielt fördern.','Nov. 2026','Fachartikel','img/fabrikhalle.jpg'],
+ ['Berufsbildung','Höhere Berufsbildung: Wege für Techniker:innen','Welche Abschlüsse sich lohnen und wie sie finanziert werden.','Okt. 2026','Interview','img/schweissen.jpg'],
+ ['Industrie 4.0','Digitale Kompetenzen in der Produktion','Was Fachkräfte heute können müssen – und wie sie es lernen.','Okt. 2026','Studie','img/erde-nacht.jpg'],
+ ['Arbeitsmarkt','Fachkräftemangel: Zahlen und Massnahmen','Die wichtigsten Kennzahlen der MEM-Industrie im Überblick.','Sep. 2026','Fachartikel','img/glasarchitektur.jpg']];
+const QUIZ=[
+ {q:'In welchem Bereich möchten Sie sich weiterbilden?',k:'Bereich',o:[['Führung & Kommunikation','team'],['Lean & Produktion','cog'],['Projektmanagement','case'],['Verkauf & Service','chat'],['Berufsbildung','edu']],own:true},
+ {q:'Welches Format passt Ihnen?',k:'Format',o:[['Präsenz vor Ort','cal'],['Online / Live-Webinar','chat'],['Blended Learning','edu'],['Firmenintern für unser Team','duo']]},
+ {q:'Für wen ist die Weiterbildung?',k:'Für',o:[['Fachkräfte ohne Führungsfunktion','user'],['Angehende Kader','duo'],['Erfahrene Führungskräfte','team']]}];
+const MEMBERS=[
+ ['ABB Schweiz AG','Technologieunternehmen für Elektrifizierung und Automation.','Baden','logos/abb.png',['Elektrifizierung','Automation','Antriebstechnik','Robotik'],4,'ASM'],
+ ['Stöckli','Platzhalter: Fertigung und Montage für industrielle Anwendungen.','Region Luzern','logos/stoeckli.png',['Fertigung','Montage','Blechbearbeitung'],2,''],
+ ['Aartech','Platzhalter: Engineering und Sondermaschinenbau.','Region Aargau','logos/aartech.png',['Sondermaschinen','Automation','Engineering'],3,''],
+ ['Aerospace Lab','Platzhalter: Entwicklung und Prüfung für die Luft- und Raumfahrt.','Region Zürich','logos/aerospace.png',['Luft- & Raumfahrt','Prüftechnik','Leichtbau'],1,'ASM']];
+const EVENTS_BIG=[
+ ['20. Swissmem Industrietag','Der Grossanlass der Schweizer Tech-Industrie: über 1000 Entscheidungsträger aus Industrie, Wirtschaft und Politik.',['','22','Jun'],'Kongresshaus Zürich','img/industrietag-saal.jpg','Grossanlass',1],
+ ['Swiss Semiconductor Summit 2027','«Securing Relevance»: Industrie, Forschung, Start-ups und Politik zur Rolle der Schweiz in der Halbleiterwelt.',['ab','1','Apr'],'Bad Ragaz','https://www.swissmem.ch/fileadmin/_processed_/9/8/csm_Silicon_Wafer_with_Microchips_Used_in_Electronics_for_the_Fabric_0daeb93d73.jpg','Konferenz'],
+ ['12. F&E-Konferenz','Aktuelle Forschung, neue Technologien und industrielle Praxis – mit SATW und Swiss Engineering.',['','28','Jan'],'ETH Zürich, Hönggerberg','img/glasarchitektur.jpg','Konferenz']];
+const EVENTS=[
+ [['','13','Jan'],'Netzwerkanlass','Neumitglieder-Anlass von Swissmem','Zürich','img/publikum.jpg',1],
+ [['','21','Jan'],'Seminar','KI-Agenten für KMU','Swissmem Geschäftsstelle','img/buehne.jpg',0],
+ [['','2','Mär'],'Firmenbesuch','Factory Tour Basel','Region Basel','img/fabrikhalle.jpg',0],
+ [['','9','Mär'],'Netzwerkanlass','2. Insight Talks','Zürich','img/podium.jpg',0]];
+const ADVICE=[
+ ['scales','Arbeits- und Vertragsrecht','Rund 700 Anfragen pro Woche – in allen Landessprachen.','DE, FR, IT'],
+ ['doc','Musterverträge & Vorlagen','Dutzende Vorlagen für Arbeits- und Lieferverträge.','DE, FR, IT, EN'],
+ ['globe','Export & Schlüsselmärkte','Beratung zu Zielmärkten, Zoll und Exportkontrolle.','DE, FR, EN'],
+ ['leaf','Umwelt & Energie','Informiert über Umweltgesetzgebung und Effizienzmassnahmen.','DE, FR'],
+ ['chip','F&E und Förderprogramme','Kontakte zu Forschungspartnern und Zugang zu Fördermitteln.','DE, FR, EN']];
+const DOCS=[
+ ['Jahresbericht 2025','Bericht','PDF · 4 MB',0],
+ ['Branchenzahlen Tech-Industrie','Kennzahlen seit 2019','Online',0],
+ ['Positionspapier «Umwelt und Nachhaltigkeit»','Positionspapier','PDF · 1 MB',0],
+ ['Studie «Markt China im Wandel»','Studie mit VDMA','PDF · 2 MB',0],
+ ['Musterarbeitsvertrag MEM-Industrie','Vorlage','DOCX',1]];
+const SECTOR={links:[['Antriebstechnik','Motoren, Getriebe und Steuerungen für Roboter'],['Werkzeugmaschinen','Automatisierte Zellen und Beladung'],['Swiss Additive Manufacturing Group','Greifer und Bauteile aus dem 3D-Druck'],['Photonics','Bildverarbeitung und Sensorik'],['Fluidtechnik','Pneumatik und Vakuumgreifer']]};
+const PILLAR={
+ keg:['Kampagne','Ja zum Kernenergiegesetz','Abstimmung vom 28. Februar 2027: Argumente, Fakten und Fragen.','img/berge.jpg'],
+ nachhaltigkeit:['Themenseite','Nachhaltigkeit','Wie die Tech-Industrie Energie- und Ressourceneffizienz voranbringt.','img/berge.jpg'],
+ politik:['Themenseite','Politik','Wie Swissmem die Interessen der Tech-Industrie in die Politik einbringt.','img/bundeshaus-aare.jpg'],
+ gav:['Themenseite','Der GAV der MEM-Industrie','Gesamtarbeitsvertrag, Mindestlöhne und Sozialpartnerschaft.','img/fabrikhalle.jpg'],
+ zoll:['Themenseite','US-Handelspolitik','Was Schweizer Exporteure jetzt wissen müssen.','img/freiheitsstatue.jpg'],
+ china:['Themenseite','Freihandel','Abkommen mit China, Indien, Mercosur, Vietnam und weiteren Märkten.','img/erde-nacht.jpg'],
+ verband:['Verband','Über Swissmem','Mission, Geschichte, Vorstand und Standorte.','img/buehne.jpg'],
+ verz:['Verzeichnis','Mitgliederverzeichnis','Suche nach Firma, Ort oder Kanton.','img/publikum.jpg'],
+ sektor:['Industriesektor','Robotics and Factory Automation','Erfahrungsaustausch, Messeauftritte und Branchenkennzahlen.','img/schweissen.jpg']};
+const DIR=[
+ ['Rieter AG','','Winterthur',1],
+ ['Burckhardt Compression AG','','Winterthur',1],
+ ['Kistler Instrumente AG','Messtechnik, Regeltechnik','Winterthur',0],
+ ['Stadler Winterthur AG','','Winterthur',0],
+ ['Sulzer Management AG','','Winterthur',1],
+ ['WinGD AG','','Winterthur',1],
+ ['Wieland Electric AG','','Winterthur',0],
+ ['Zimmer Switzerland Manufacturing GmbH','','Winterthur',1]];
+const STARTS=[['Wie wird die Industrie nachhaltiger?','Nachhaltigkeit'],['Ich suche Weiterbildungsangebote für Fachkräfte.','Bildung'],['Welche politischen Themen bewegen unsere Branche?','Politik']];
+const START_RECS=['Wie wird die Industrie nachhaltiger?','Ich suche Weiterbildungsangebote für Fachkräfte.','Welche politischen Themen bewegen unsere Branche?'];
+
+/* ---------- rendering ---------- */
+function intro(){
+ log.innerHTML='';started=false;asked=0;contactShown=false;cur=null;curTeam='allg';
+ const ib=document.querySelector('.brandline .info'), tip=document.getElementById('tip');
+ const setTip=o=>{tip.hidden=!o;ib.setAttribute('aria-expanded',o)};
+ ib.onclick=e=>{e.stopPropagation();setTip(true)};
+ ib.onmouseenter=()=>setTip(true); ib.onmouseleave=()=>setTip(false);
+ if(!window._tipDoc){ window._tipDoc=1; document.addEventListener('click',()=>setTip(false)); }
+ log.append(el(`<div class="hello"><h1>Grüezi!</h1><p class="sub">Wie kann ich Ihnen heute helfen?</p></div>`));
+ log.append(el(`<p class="lead" id="lead">Ich beantworte Fragen zu Weiterbildung, Mitgliedschaft, Beratung, Veranstaltungen und zur wirtschaftspolitischen Lage. Grundlage sind die Inhalte von swissmem.ch.</p>`));
+ const st=el(`<div class="starts"></div>`);
+ STARTS.forEach(([q,tag],k)=>{const b=el(`<button class="start rise" style="--d:${k*.1}s"><span class="shead"><span class="tag">${tag}</span>${ic('spark')}</span><b>${q}</b></button>`);b.onclick=()=>ask(q);st.append(b)});
+ log.append(st); requestAnimationFrame(()=>requestAnimationFrame(()=>st.querySelectorAll('.start').forEach(b=>b.classList.add('on'))));
+ scroll.scrollTop=0;
+}
+const TEAMS={
+ arbeit:['Team Arbeitgeberpolitik','GAV, Arbeitsrecht und Sozialpartnerschaft','+41 44 384 41 11','info@swissmem.ch'],
+ export:['Team Exportberatung','Zölle, Freihandel und Exportkontrolle','+41 44 384 41 11','info@swissmem.ch'],
+ mitglied:['Team Mitgliedschaft','Mitgliedschaft und Mitgliederverzeichnis','+41 44 384 41 11','info@swissmem.ch'],
+ bildung:['Swissmem Academy','Kurse, Lehrgänge und Seminare','+41 52 260 54 54','info@swissmem-academy.ch'],
+ politik:['Team Kommunikation und Public Affairs','Politik, Verband und Medien','+41 44 384 41 11','info@swissmem.ch'],
+ netz:['Team Industriesektoren','Sektoren, Netzwerke und Veranstaltungen','+41 44 384 41 11','info@swissmem.ch'],
+ berufsbildung:['Team Berufsbildung','Grundbildungen und Lehrbetriebe · Winterthur','+41 44 384 41 11','info@swissmem.ch'],
+ allg:['Kundendienst Swissmem','Allgemeine Fragen','+41 44 384 41 11','info@swissmem.ch']};
+let curTeam='allg';
+function teamOf(t){
+ if(/\bgav\b|gesamtarbeitsvertrag|sozialpartner|mindestl|\basm\b|arbeitsrecht|arbeitsvertrag|kündig|lohn|ferien|personal/.test(t)) return 'arbeit';
+ if(/trump|us-präsident|weisse[sn]? haus|amerika|vereinigte[n]? staaten|zoll|zölle|\busa\b|us-|freihandel|abkommen|china|mercosur|indien|malaysia|vietnam|thailand|indonesien|export|ursprung/.test(t)) return 'export';
+ if(/mitglied|kosten|beitrag/.test(t)) return 'mitglied';
+ if(/kurs|lehrgang|seminar|weiterbild|academy|schulung|ausbildung|firmenintern|inhouse/.test(t)) return 'bildung';
+ if(/politi|verband|swissmem|präsident|abstimmung|nachhaltig/.test(t)) return 'politik';
+ if(/sektor|branche|cluster|netzwerk|veranstaltung|event|messe|industrietag/.test(t)) return 'netz';
+ return curTeam;
+}
+function teamAv(){ return `<span class="tav">${ic('team','ic-s')}</span>` }
+function contact(){
+ return el(`<details class="contact"><summary>${teamAv()}<div><div class="n">${TEAMS[curTeam][0]}</div><div class="f">${TEAMS[curTeam][1]}</div></div>${ic('chev','ic chev')}</summary>
+  <div class="more"><span>Ihr Team für ${TEAMS[curTeam][1]}</span><a href="tel:${TEAMS[curTeam][2].replace(/ /g,'')}">${ic('phone','ic-s')}${TEAMS[curTeam][2]}</a><a href="mailto:${TEAMS[curTeam][3]}">${ic('mail','ic-s')}${TEAMS[curTeam][3]}</a></div></details>`);
+}
+function recs(list,withLabel=true){
+ const r=el(`<div class="recs"><div class="lbl">Weiterfragen</div><div class="chips"></div></div>`);
+ list.forEach(t=>{const b=el(`<button class="chip">${t}</button>`);b.onclick=()=>ask(t);r.querySelector('.chips').append(b)});
+ return r;
+}
+function feedback(plain){
+ const f=el(`<div class="feedback${plain?' plain':''}">${plain?'':'<span>Hilfreich?</span>'}<button aria-label="Hilfreich" aria-pressed="false">${ic('thumb')}</button><button aria-label="Nicht hilfreich" aria-pressed="false" style="transform:rotate(180deg)">${ic('thumb')}</button></div>`);
+ f.querySelectorAll('button').forEach(b=>b.onclick=()=>{f.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true')});
+ return f;
+}
+function carousel(items){
+ const w=el(`<div class="cwrap"><div class="cnav"><button class="prev" aria-label="Vorherige anzeigen">${ic('left')}</button><button class="next" aria-label="Weitere anzeigen">${ic('right')}</button></div><div class="carousel"><div class="track"></div></div></div>`);
+ const tr=w.querySelector('.track');items.forEach((i,k)=>{i.classList.add('rise');i.style.animationDelay=(k*90)+'ms';tr.append(i)});
+ const nav=w.querySelector('.cnav'),pv=w.querySelector('.prev'),nx=w.querySelector('.next');
+ const step=()=>tr.firstElementChild.offsetWidth+16;
+ nx.onclick=()=>tr.scrollBy({left:step()}); pv.onclick=()=>tr.scrollBy({left:-step()});
+ const upd=()=>{ pv.disabled=tr.scrollLeft<=4; nx.disabled=tr.scrollLeft+tr.clientWidth>=tr.scrollWidth-8; nav.hidden=pv.disabled&&nx.disabled; };
+ tr.addEventListener('scroll',upd); new ResizeObserver(upd).observe(tr); requestAnimationFrame(upd);
+ return w;
+}
+function offerCard([t,c,d,du],ort){
+ ort=/berufsbildner/i.test(t)?'Winterthur':ort;
+ return el(`<article class="offer" role="link" tabindex="0"><span class="fclip"><span class="flag">${ic('arc','bm')}Exklusiv Member</span></span>
+  <div class="pre">${ic('edu','ic-s')}Weiterbildung<span class="tag">Swissmem Academy</span></div>
+  <h4>${t}</h4><p>${c}</p>
+  <div class="det"><div><b>Nächster Start</b><span>${d}</span></div><div><b>Abschluss</b><span>${du}</span></div><div><b>Ort</b><span>${ort}</span></div></div></article>`);
+}
+// Mitgliederdaten (öffentliches Verzeichnis) liegen in mitglieder-daten.js und werden bei Bedarf geladen.
+const KT_CODE={"Aargau": "AG", "Appenzell Ausserrhoden": "AR", "Appenzell Innerrhoden": "AI", "Basel-Landschaft": "BL", "Basel-Stadt": "BS", "Bern": "BE", "Freiburg": "FR", "Genf": "GE", "Glarus": "GL", "Graubünden": "GR", "Jura": "JU", "Luzern": "LU", "Neuenburg": "NE", "Nidwalden": "NW", "Obwalden": "OW", "Schaffhausen": "SH", "Schwyz": "SZ", "Solothurn": "SO", "St. Gallen": "SG", "Tessin": "TI", "Thurgau": "TG", "Uri": "UR", "Waadt": "VD", "Wallis": "VS", "Zug": "ZG", "Zürich": "ZH", "Liechtenstein": "FL"};
+function ktMemberCard([n,loc,web,logo,asm]){
+ const src=logo?logo.replace(/^~/,'https://www.swissmem.ch/fileadmin/'):'';
+ return el(`<article class="member kmember" role="link" tabindex="0">${src?`<img class="logo" src="${src}" alt="Logo ${n}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'logo mono',textContent:'${n.replace(/[^A-ZÄÖÜ0-9]/g,'').slice(0,2)}'}))">`:`<span class="logo mono">${n.replace(/[^A-ZÄÖÜ0-9]/g,'').slice(0,2)}</span>`}<div class="mb">
+  <div class="pre">${ic('case','ic-s')}Mitglied${asm?`<span class="tag">ASM</span>`:''}</div>
+  <h4>${n}</h4></div>
+  <div class="mfoot"><span class="loc">${ic('pin','ic-s')}${loc}</span>${web?`<a class="visit" href="https://${web}" target="_blank" rel="noopener">Besuchen${ic('arrow-ru','ic-s')}</a>`:''}</div></article>`);
+}
+function memberCard([n,d,loc,logo,tags,more,asm]){
+ return el(`<article class="member" role="link" tabindex="0"><img class="logo" src="${logo}" alt="Logo ${n}"><div class="mb">
+  <div class="pre">${ic('case','ic-s')}Mitglied${asm?`<span class="tag">${asm}</span>`:''}</div>
+  <h4>${n}</h4><p>${d}</p>
+  <div class="mtags">${tags.map(t=>`<span>${t}</span>`).join('')}${more?`<span>+${more}</span>`:''}</div></div>
+  <div class="mfoot"><span class="loc">${ic('pin','ic-s')}${loc}</span><a class="visit" href="#">Besuchen${ic('arrow-ru','ic-s')}</a></div></article>`);
+}
+async function memberFlow(t=''){
+ if(/automation/.test(t)){
+  await think(['Mitgliederverzeichnis durchsucht','Nach Branche Automation gefiltert','4 passende Mitglieder ausgewählt'],1500);
+  await say('Diese Swissmem-Mitglieder passen zu Ihrer Suche. Sie sind in Automation, Fertigung und Engineering tätig:');
+  add(carousel(MEMBERS.map(memberCard)));
+  add(foot(['Mitgliederverzeichnis Swissmem']));
+  add(recs(['Nur Mitglieder in meiner Region','Fachgruppe Automation','Weitere Mitglieder zeigen','Mitglied werden'])); toBottom(); return;
+ }
+ await think(['Mitgliederverzeichnis geöffnet','Standorte aller Mitglieder geladen'],1100);
+ const n=(await loadMembers()).length;
+ await say(`Im öffentlichen Mitgliederverzeichnis finden Sie alle <b>${n.toLocaleString('de-CH')} Swissmem-Mitglieder</b> mit Adresse und Website.${C(1)} Auf der Karte sehen Sie, welche Firmen in Ihrer Nähe sind. Suchen Sie eine bestimmte Firma oder Region? Geben Sie sie ein oder wählen Sie einen Kanton.`);
+ add(mapPreview(`${n.toLocaleString('de-CH')} Mitglieder auf der Karte`,'Schweiz und Liechtenstein · Suche nach Firma, Ort oder PLZ',{}));
+ regionAsk();
+ add(foot(['Mitgliederverzeichnis Swissmem']));
+ add(recs(['Ist meine Firma schon Mitglied?','Mitglieder im Kanton Zürich','Mitglied werden'])); toBottom();
+}
+function articleCard([p,t,c,d,ty,img]){
+ return el(`<a class="article" href="#"><span class="aimg"><img src="${img}" alt=""></span><span class="pre">${p}</span><h4>${t}</h4><p>${c}</p><div class="meta"><span>${d}</span><span>${ty}</span><span class="go">${ic('arrow-r','ic-s')}</span></div></a>`);
+}
+const add=n=>{(cur||log).append(n);return n};
+const dbadge=([ab,d,m])=>`<span class="dbadge">${ab?`<small>${ab}</small>`:''}<b>${d}</b><span>${m}</span></span>`;
+function eventCard([t,c,d,o,img,k,top]){
+ return el(`<a class="evc" href="#"><span class="evimg"><img src="${img}" alt="">${dbadge(d)}${top?'<span class="evtop">TOP</span>':''}</span>
+  <span class="evpre">${k}</span><h4>${t}</h4><span class="evfoot"><span>Veranstaltung · ${o}</span><span class="evgo">${ic('arrow-r','ic-s')}</span></span></a>`);
+}
+function eventList(rows){
+ const l=el(`<div class="evlist rise"><h3>Weitere Veranstaltungen</h3></div>`);
+ rows.forEach(([d,k,t,o,img,mem])=>l.append(el(`<a class="evrow" href="#"><span class="evrt"><span class="evpre">${k}</span><b>${t}</b><span class="evmeta">Veranstaltung · ${o}${mem?`<span class="mtag">${ic('arc','bm')}Für Mitglieder</span>`:''}</span></span>
+  <span class="evthumb"><img src="${img}" alt="">${dbadge(d)}</span></a>`)));
+ l.append(el(`<a class="eall" href="#">Ganzer Veranstaltungskalender${ic('arrow-r','ic-s')}</a>`));
+ return l;
+}
+function adviceCard([i,t,c,lang]){
+ return el(`<article class="offer advice" role="link" tabindex="0"><span class="fclip"><span class="flag">${ic('arc','bm')}Kostenlos für Mitglieder</span></span>
+  <div class="pre">${ic(i,'ic-s')}Beratung</div><h4>${t}</h4><p>${c}</p>
+  <div class="det"><div><b>Sprachen</b><span>${lang}</span></div><div><b>Antwort</b><span>in der Regel 1–2 Tage</span></div></div></article>`);
+}
+function docList(rows,title){
+ const l=el(`<div class="elist docs rise">${title?`<h3>${title}</h3>`:''}</div>`);
+ rows.forEach(([t,k,f,mem])=>l.append(el(`<a class="erow" href="#"><span class="dico">${ic(mem?'lock':'doc')}</span><span class="et"><b>${t}</b><small>${k} · ${f}</small></span>${mem?`<span class="mtag">${ic('arc','bm')}Login für Mitglieder</span>`:''}${ic(f.startsWith('Online')?'arrow-r':'dl','ic-s ego')}</a>`)));
+ return l;
+}
+function pillar(key){
+ const [k,t,d,img]=PILLAR[key];
+ return el(`<a class="pillar rise" href="#"><span class="pimg"><img src="${img}" alt=""></span><span class="pl"><span class="pk">${k}</span><b>${t}</b><small>${d}</small></span>${ic('arrow-r','ic-s pgo')}</a>`);
+}
+function sectorNet(){
+ const n=el(`<div class="snet rise"><div class="snh">${ic('net','ic-s')}<span>Eng vernetzt mit diesen Industriesektoren</span></div><div class="sgrid"></div></div>`);
+ SECTOR.links.forEach(([t,w])=>n.querySelector('.sgrid').append(el(`<a class="slink" href="#"><b>${t}</b><small>${w}</small></a>`)));
+ return n;
+}
+function memberHint(text){
+ if(localStorage.getItem('sm-hide-mhint')) return el(`<span hidden></span>`);
+ const w=el(`<div class="mhwrap rise"><button class="mhint">${ic('arc','bm')}<span>${text}</span><span class="mgo">Mehr zur Mitgliedschaft erfahren${ic('arrow-r','ic-s')}</span></button><button class="mhx" aria-label="Diesen Hinweis nicht mehr anzeigen" title="Nicht mehr anzeigen">${ic('close','ic-s')}</button></div>`);
+ w.querySelector('.mhint').onclick=()=>ask('Vorteile einer Mitgliedschaft');
+ w.querySelector('.mhx').onclick=()=>{ localStorage.setItem('sm-hide-mhint','1'); document.querySelectorAll('.mhwrap').forEach(n=>{ n.style.height=n.offsetHeight+'px'; n.offsetHeight; n.classList.add('gone'); setTimeout(()=>n.remove(),320); }); };
+ return w;
+}
+function notice(icon,title,text,link){
+ return el(`<div class="notice rise"><span class="nic">${ic(icon)}</span><div><b>${title}</b><p>${text}</p>${link?`<a class="nlink" href="#">${link}${ic('arrow-r','ic-s')}</a>`:''}</div></div>`);
+}
+async function eventFlow(){
+ await think(['Veranstaltungskalender durchsucht','Grossanlässe und Fachveranstaltungen ausgewählt'],1300);
+ await say('Das sind die nächsten Veranstaltungen von Swissmem. Die grossen Anlässe zuerst:');
+ add(carousel(EVENTS_BIG.map(eventCard)));
+ add(eventList(EVENTS));
+ add(foot(['Veranstaltungskalender']));
+ add(recs(['Welche Branchen vertritt Swissmem?','Ich suche Weiterbildungsangebote für Fachkräfte.','Vorteile einer Mitgliedschaft'])); toBottom();
+}
+async function adviceFlow(){
+ await think(['Beratungsangebot durchsucht','5 Beratungsfelder gefunden'],1200);
+ await say('Swissmem berät Mitgliedfirmen kostenlos und praxisnah. Diese Beratungen passen zu Ihrer Frage:');
+ add(carousel(ADVICE.map(adviceCard)));
+ add(memberHint('Beratungen sind für Mitglieder kostenlos.'));
+ add(foot(['Beratung','Mitgliedschaft']));
+ add(recs(['Musterverträge herunterladen','Was regelt der GAV?','Vorteile einer Mitgliedschaft'])); toBottom();
+}
+async function docFlow(){
+ await think(['Publikationen und Vorlagen durchsucht','5 Dokumente gefunden'],1200);
+ await say('Diese Dokumente habe ich gefunden. Vorlagen mit Schloss sind im Login-Bereich für Mitglieder:');
+ add(docList(DOCS,'Gefundene Dokumente und Vorlagen'));
+ add(foot(['Publikationen']));
+ add(recs(['Beratung zum Arbeitsrecht','Veranstaltungen der Branche','Vorteile einer Mitgliedschaft'])); toBottom();
+}
+async function sectorFlow(){
+ await think(['25 Industriesektoren geprüft','Robotics and Factory Automation passt','Verbindungen zu anderen Sektoren ermittelt'],1500);
+ await say('Swissmem vereint <b>25 Industriesektoren</b>.'+C(1)+' Für Automation ist der Sektor <a href="#">Robotics and Factory Automation</a> zuständig. Er arbeitet eng mit benachbarten Sektoren zusammen:');
+ add(pillar('sektor'));
+ add(sectorNet());
+ add(foot(['Industriesektoren']));
+ add(recs(['Ich suche einen Partner für Automation in meinem Sektor.','Veranstaltungen der Branche','Vorteile einer Mitgliedschaft'])); toBottom();
+}
+async function benefitFlow(){
+ await think(['Mitgliedschaft und Konditionen geprüft'],900);
+ await say('Eine <a href="#">Mitgliedschaft</a> lohnt sich vor allem dort, wo ein einzelnes Unternehmen an Grenzen stösst:');
+ add(facts('Ihre Vorteile als Mitglied',[['scales','Beratung','Kostenlose Rechts- und Fachberatung','Beratung'],['net','Netzwerke','Zugang zu 25 Industriesektoren','Industriesektoren'],['edu','Weiterbildung','Vorzugspreise bei der Swissmem Academy','Academy'],['chat','Politik','Eine starke Stimme für die Tech-Industrie'],['case','Ausgleichskasse','Günstige AHV-Ausgleichskasse der Branche'],['chip','Digitalisierung','Unterstützung bei Technologieprojekten']]));
+ add(notice('info','Was kostet die Mitgliedschaft?','1,2 ‰ der AHV-Lohnsumme des Vorjahres plus Grundbeitrag von CHF 500.'+C(2)+' Offen für Firmen der Tech-Industrie mit Sitz in der Schweiz oder in Liechtenstein.','Mehr zur Mitgliedschaft erfahren'));
+ add(foot(['Mitgliedschaft','Bedingungen und Kosten']));
+ add(recs(['Mitgliedschaftsunterlagen anfordern','Beratung für Mitglieder','Veranstaltungen der Branche'])); toBottom();
+}
+async function requestFlow(t=''){
+ await think(['Zuständiges Team gesucht','Team Mitgliedschaft gefunden'],900);
+ curTeam='mitglied'; contactShown=true;
+ const [tn,tf,tp,tm]=TEAMS.mitglied;
+ const join=/mitglied werden|beitreten|beitritt|aufnahme/.test(t);
+ await say(join?'Schön, dass Sie Mitglied werden möchten. Der erste Schritt ist ein Kontakt mit dem <b>Team Mitgliedschaft</b>. Es schickt Ihnen die Unterlagen und begleitet Sie durch die Aufnahme.':'Gerne. Die Mitgliedschaftsunterlagen erhalten Sie direkt vom <b>Team Mitgliedschaft</b>. Es schickt Ihnen die Unterlagen zu und beantwortet Fragen zu Beitrag und Aufnahme.');
+ const subj=encodeURIComponent('Mitgliedschaftsunterlagen anfordern');
+ const body=encodeURIComponent('Guten Tag\n\nBitte senden Sie uns die Unterlagen zur Mitgliedschaft bei Swissmem.\n\nFirma:\nOrt:\nAnzahl Mitarbeitende:\n\nFreundliche Grüsse');
+ add(el(`<div class="pcard rise">${teamAv()}<div class="pt"><b>${tn}</b><span>${tf}</span></div>
+  <div class="pa"><a class="pbtn" href="tel:${tp.replace(/ /g,'')}">${ic('phone','ic-s')}Anrufen</a><a class="pbtn pmain" href="mailto:${tm}?subject=${subj}&body=${body}">${ic('mail','ic-s')}<span class="lg">Unterlagen per E-Mail anfordern</span><span class="sm">Unterlagen anfordern</span></a></div></div>`));
+ add(foot(['Mitgliedschaft','Bedingungen und Kosten']));
+ add(recs(join?['Was kostet die Mitgliedschaft?','Ist meine Firma schon Mitglied?','Beratung für Mitglieder']:['Ist meine Firma schon Mitglied?','Was regelt der GAV?','Beratung für Mitglieder'])); toBottom();
+}
+function contactCard(key,title){
+ const [tn,tf,tp,tm]=TEAMS[key]; curTeam=key; contactShown=true;
+ return el(`<div class="pcard rise">${teamAv()}<div class="pt"><b>${title||tn}</b><span>${title?tn+' · ':''}${tf}</span></div>
+  <div class="pa"><a class="pbtn" href="tel:${tp.replace(/ /g,'')}">${ic('phone','ic-s')}Anrufen</a><a class="pbtn" href="mailto:${tm}">${ic('mail','ic-s')}E-Mail</a></div></div>`);
+}
+async function newsletterFlow(){
+ await think(['Newsletter-Angebot geprüft'],800);
+ await say('Die Anmeldung für die Newsletter von Swissmem finden Sie auf swissmem.ch. Dort wählen Sie die Themen, die Sie interessieren. Direkt hier im Chat kann ich Sie nicht anmelden.');
+ add(notice('mail','Newsletter von Swissmem','Aktuelles aus der Tech-Industrie, Politik und Veranstaltungen direkt in Ihr Postfach.','Zur Newsletter-Anmeldung'));
+ add(foot(['swissmem.ch/news']));
+ add(recs(['Veranstaltungen der Branche','Offene Kurse zum Thema Führung','Vorteile einer Mitgliedschaft'])); toBottom();
+}
+async function berufsbildungFlow(){
+ await think(['Zuständiges Team gesucht','Team Berufsbildung gefunden'],900);
+ await say('Für Fragen zu Lehrstellen und Lehrbetrieben ist die <b>Berufsbildung von Swissmem</b> in Winterthur zuständig. Sie ist für 9 berufliche Grundbildungen und 5 eidgenössische Prüfungen der Branche mitverantwortlich.'+C(1));
+ add(contactCard('berufsbildung'));
+ add(foot(['swissmem.ch']));
+ add(recs(['Kurse für Berufsbildner','Firmeninterne Weiterbildung für unser Team','Vorteile einer Mitgliedschaft'])); toBottom();
+}
+async function courseFlow(cat){
+ const nm={fuehrung:'Führung',berufsbildung:'Berufsbildnerinnen und Berufsbildner',lean:'Lean und Produktion'}[cat];
+ await think(['Kursdatenbank durchsucht',`Offene Kurse zu ${nm} gefiltert`],1100);
+ const list=OFFERS.filter(o=>o[4]===cat);
+ await say(cat==='berufsbildung'?'Für Berufsbildnerinnen und Berufsbildner in Lehrbetrieben bietet die <a href="#">Swissmem Academy</a> diesen Kurs an:':`Diese offenen Kurse zu <b>${nm}</b> bietet die <a href="#">Swissmem Academy</a> an:`);
+ add(carousel(list.map(o=>offerCard(o,'Zürich / Online'))));
+ add(memberHint('Mitglieder erhalten Vorzugspreise bei der Swissmem Academy.'));
+ add(foot(['Swissmem Academy','Kursdatenbank 2026/27']));
+ add(recs(cat==='berufsbildung'?['Kontakt Berufsbildung','Offene Kurse zum Thema Führung','Preise für Mitglieder']:['Firmeninterne Weiterbildung für unser Team','Weitere Angebote zeigen','Preise für Mitglieder'])); toBottom();
+}
+// Offene Rückfrage: keine geratenen Vorschläge, sondern das Eingabefeld vorbereiten.
+function openAnswer(ph){ q.placeholder=ph; setTimeout(()=>q.focus({preventScroll:true}),400); }
+const CANTONS='Aargau,Appenzell Ausserrhoden,Appenzell Innerrhoden,Basel-Landschaft,Basel-Stadt,Bern,Freiburg,Genf,Glarus,Graubünden,Jura,Luzern,Neuenburg,Nidwalden,Obwalden,Schaffhausen,Schwyz,Solothurn,St. Gallen,Tessin,Thurgau,Uri,Waadt,Wallis,Zug,Zürich'.split(',');
+function regionAsk(){
+ pending='region';
+ const w=el(`<label class="rsel rise"><span class="sr-only">Kanton wählen</span>${ic('pin','ic-s')}<select><option value="">Kanton wählen</option>${CANTONS.map(c=>`<option>${c}</option>`).join('')}<option value="LI">Fürstentum Liechtenstein</option></select>${ic('chev','ic-s chv')}</label>`);
+ const sel=w.querySelector('select'); sel.onchange=()=>{ if(!sel.value) return; sel.disabled=true; ask(sel.value==='LI'?'Mitglieder in Liechtenstein':'Mitglieder im Kanton '+sel.value); };
+ add(w); openAnswer('Oder Ort eingeben'); toBottom();
+}
+async function regionFlow(){
+ await say('Gerne grenze ich die Suche ein. <b>In welcher Region suchen Sie?</b> Wählen Sie einen Kanton oder geben Sie einen Ort ein.');
+ regionAsk();
+}
+async function moreMembersFlow(){
+ await think(['Mitgliederverzeichnis geprüft'],800);
+ await say('Alle über 1300 Mitgliedfirmen finden Sie im <b>Mitgliederverzeichnis</b>. Dort können Sie nach Branche, Ort oder Kanton filtern.'+C(1));
+ add(notice('team','Mitgliederverzeichnis','Öffentlich zugänglich, mit Firma, Adresse und Website.','Mitgliederverzeichnis öffnen'));
+ add(foot(['Verzeichnis']));
+ add(recs(['Nur Mitglieder in meiner Region','Fachgruppe Automation','Mitglied werden'])); toBottom();
+}
+async function gavFlow(){
+ await think(['GAV der MEM-Industrie geprüft','Zusatzvereinbarungen gefunden'],1200);
+ await say('Der <b>Gesamtarbeitsvertrag (GAV) der MEM-Industrie</b> garantiert gute, zeitgemässe Arbeitsbedingungen. Im Gegenzug gilt die absolute <b>Friedenspflicht</b>: Konflikte werden partnerschaftlich gelöst, nicht mit Kampfmassnahmen.'+C(1));
+ add(facts('GAV MEM auf einen Blick',[['cal','Gültig','1. Juli 2023 bis 30. Juni 2028'+C(1)],['team','Gilt heute für','Knapp 40 % der über 1300 Mitgliedfirmen'+C(1)],['case','Voraussetzung','Ihre Firma ist zusätzlich Mitglied beim Arbeitgeberverband ASM','Mitgliedschaft'],['scales','Grundprinzip','Keine Streiks: Konflikte werden am Verhandlungstisch gelöst']]));
+ add(docList([['Gesamtarbeitsvertrag der MEM-Industrie','GAV vom 1. Juli 2023','PDF · 3 MB',0],['Kommentar zum GAV MEM','Erläuterungen','PDF · 2 MB',0],['Zusatzvereinbarung Mindestlöhne 2027','Zusatzvereinbarung','PDF · 162 KB',0]],'Dokumente zum GAV herunterladen'));
+ add(notice('info','Gilt der GAV für Ihre Firma?','Nur wenn Ihre Firma zusätzlich Mitglied beim Arbeitgeberverband ASM ist.'+C(1)+' Die Zusatzmitgliedschaft ist für Swissmem-Mitglieder kostenlos.','Mehr zur Mitgliedschaft erfahren'));
+ add(pillar('gav'));
+ add(foot(['GAV','Sozialpartner']));
+ add(recs(['Beratung zum Arbeitsrecht','Was gilt aktuell bei US-Zöllen?','Vorteile einer Mitgliedschaft'])); toBottom();
+}
+async function kegFlow(t){
+ if(/gebaut|bauen|bezahlt|finanz/.test(t)){
+  await think(['Kampagne zum Kernenergiegesetz gelesen'],900);
+  await say('Nein, ein Ja löst <b>keinen Bauentscheid</b> aus. Es hebt nur das Neubauverbot auf, damit Kernenergie künftig wieder als Option geprüft werden kann.'+C(1)+' Ein konkretes Kraftwerk müsste ohnehin der Bevölkerung vorgelegt werden und bei Sicherheit, Wirtschaftlichkeit, Finanzierung und Nutzen überzeugen.'+C(1));
+  add(foot(['KeG'])); add(recs(['Warum empfiehlt Swissmem ein Ja zum Kernenergiegesetz?','Welche Parolen hat Swissmem für den 28. Februar 2027?','Wie wird die Industrie nachhaltiger?'])); toBottom(); return;
+ }
+ await think(['Kampagne zum Kernenergiegesetz gelesen','Argumente von Swissmem geprüft'],1200);
+ await say('Am <b>28. Februar 2027</b> stimmt die Schweiz über die Änderung des Kernenergiegesetzes (KeG) ab. Bundesrat und Parlament wollen das Neubauverbot für Kernkraftwerke aufheben, das seit 2017 gilt. Gegen den Entscheid wurde das Referendum ergriffen.'+C(1));
+ await say('Swissmem empfiehlt ein <b>Ja</b>. Ein Ja schafft die Voraussetzung, dass neue Kernkraftwerke grundsätzlich wieder bewilligt werden könnten. Über den Bau oder die Finanzierung eines konkreten Werks wird nicht abgestimmt.'+C(1)+' Für die Tech-Industrie zählt, dass jederzeit genug klimaverträglicher und bezahlbarer Strom da ist – auch im Winter und in der Nacht.'+C(1));
+ add(facts('Warum Swissmem Ja sagt',[['cog','Strom in der Industrie','Knapp 60 % des Energiebedarfs der Tech-Industrie sind heute Strom'+C(1)],['arrow-ru','Strombedarf 2050','Je nach Szenario 80 bis 90 TWh, Rechenzentren und KI wohl noch unterschätzt'+C(1)],['cal','Was wegfällt','Mehr als 20 TWh pro Jahr mit dem Ende der bestehenden Kernkraftwerke'+C(1)],['leaf','Erneuerbare','Ausbau von Wasser-, Solar- und Windkraft bleibt nötig; Kernenergie soll ergänzen, nicht ersetzen'+C(1)]]));
+ add(pillar('keg'));
+ add(foot(['KeG','Dreimal Ja']));
+ add(recs(['Werden nach einem Ja neue Kernkraftwerke gebaut?','Welche Parolen hat Swissmem für den 28. Februar 2027?','Wie wird die Industrie nachhaltiger?']));
+ toBottom();
+}
+async function paroleFlow(){
+ await think(['Medienmitteilungen geprüft','Parolen für den 28. Februar 2027 gefunden'],1100);
+ await say('Für die Abstimmung vom <b>28. Februar 2027</b> sagt Swissmem dreimal Ja: zu Freihandel, sicherer Stromversorgung und starker Sozialpartnerschaft.'+C(1));
+ add(facts('Parolen von Swissmem',[['globe','Freihandelsabkommen mit Malaysia','Ja – 99,9 % der Industrieexporte werden zollfrei'+C(2)],['leaf','Änderung des Kernenergiegesetzes','Ja – für eine sichere, klimaverträgliche und bezahlbare Stromversorgung'+C(3)],['team','AVEG','Ja – für eine starke Sozialpartnerschaft'+C(1)]]));
+ add(foot(['Dreimal Ja','Freihandel','KeG']));
+ add(recs(['Warum empfiehlt Swissmem ein Ja zum Kernenergiegesetz?','Welche Freihandelsabkommen stehen als Nächstes an?','Welche politischen Themen bewegen unsere Branche?']));
+ toBottom();
+}
+async function chinaVoteFlow(){
+ await think(['Freihandelsabkommen mit China geprüft','Stand der Ratifikation gesucht'],1100);
+ await say('Ein Abstimmungsdatum gibt es noch nicht. Das modernisierte Abkommen mit China wurde am 30. Oktober 2026 unterzeichnet, die <b>Ratifikation steht noch aus</b>.'+C(1)+' Laut Swissmem kommt es wahrscheinlich zu einer <b>Volksabstimmung</b>.'+C(1));
+ await say('Schon früher entscheidet die Stimmbevölkerung über ein anderes Abkommen: Am <b>28. Februar 2027</b> wird über den Freihandel mit Malaysia abgestimmt. Swissmem empfiehlt ein Ja, denn 99,9 % der Industrieexporte würden zollfrei.'+C(2));
+ add(foot(['China-Abkommen','Freihandel']));
+ add(recs(['Welche Freihandelsabkommen stehen als Nächstes an?','Was bringt das China-Abkommen?','Exportberatung für Mitglieder']));
+ toBottom();
+}
+async function ftaFlow(){
+ await think(['Freihandelsabkommen der Schweiz geprüft','Abstimmungstermine gefunden'],1200);
+ await say('Die Schweiz baut ihr Netz an Freihandelsabkommen weiter aus. Für die exportstarke Tech-Industrie ist das zentral, Swissmem setzt sich deshalb für neue Abkommen ein.'+C(1));
+ add(facts('Freihandelsabkommen: was als Nächstes ansteht',[['cal','28. Februar 2027','Abstimmung über das Abkommen mit Malaysia: 99,9 % der Industrieexporte zollfrei, Swissmem sagt Ja'+C(1)],['globe','China','Unterzeichnet am 30. Oktober 2026, Ratifikation ausstehend, wahrscheinlich mit Volksabstimmung'+C(2)],['cal','Mercosur','Abstimmung voraussichtlich im Juni 2027'+C(1)],['doc','Weitere Märkte','Indien, Vietnam, Thailand und Indonesien; neue PEM-Ursprungsregeln seit Anfang 2026'+C(1)]]));
+ add(pillar('china'));
+ add(foot(['Freihandel','China-Abkommen']));
+ add(recs(['Wann stimmt die Schweiz über das China-Abkommen ab?','Was gilt aktuell bei US-Zöllen?','Exportberatung für Mitglieder']));
+ toBottom();
+}
+async function refundFlow(){
+ await think(['US-Handelspolitik geprüft','Anleitung zur Rückerstattung gefunden'],1100);
+ await say('Zurückfordern lassen sich die <b>Notstandszölle aus der Zeit vor dem 20. Februar 2026</b>. Das Oberste Gericht der USA hat sie für unrechtmässig erklärt.'+C(1));
+ add(facts('So läuft die Rückerstattung',[['user','Wer stellt den Antrag?','Der Importeur in den USA, zum Beispiel Ihre US-Tochter oder Ihr Kunde'+C(1)],['doc','Wie?','Über das neue elektronische Verfahren der US-Zollbehörde CBP oder eine Sammelklage vor dem Court of International Trade'+C(1)],['case','Unser Rat','Lassen Sie Ihren Fall von Ihrem US-Zollbroker prüfen'+C(1)]]));
+ add(memberHint('Exportberatung zu Ihren Zollsätzen: für Mitglieder kostenlos.'));
+ add(foot(['US-Handelspolitik']));
+ add(recs(['Was gilt aktuell bei US-Zöllen?','Exportberatung für Mitglieder','Welche Freihandelsabkommen stehen als Nächstes an?']));
+ toBottom();
+}
+async function zollFlow(t){
+ if(/rückerstatt|zurück(holen|fordern|erstatten)|zölle zurück/.test(t)) return refundFlow();
+ if(/abstimm|stimmt .*\bab\b|ratifi|referendum|parlament/.test(t)&&/china|abkommen/.test(t)) return chinaVoteFlow();
+ if(/als nächstes|stehen an|weitere(n)? (freihandels)?abkommen|welche (freihandels)?abkommen|malaysia|mercosur|indien|vietnam|thailand|indonesien/.test(t)) return ftaFlow();
+ const china=/china|freihandel|abkommen|mercosur|indien|vietnam/.test(t);
+ await think(china?['Freihandelsabkommen der Schweiz geprüft','Neuestes Abkommen mit China gefunden']:['US-Handelspolitik geprüft','Stand vom 25. November 2026'],1300);
+ if(china){
+  await say('Die Schweiz und China haben am 30. Oktober 2026 das <b>modernisierte Freihandelsabkommen</b> unterzeichnet.'+C(1)+' Es baut wichtige Zollhürden ab, besonders für Maschinen und Präzisionsprodukte. Jetzt muss das Parlament es noch ratifizieren.');
+  add(facts('Was das neue China-Abkommen bringt',[['globe','Zollfrei nach China','Mittelfristig 99,8 % der Exporte, heute 53,6 %'+C(1)],['cog','Profitieren vor allem','Hersteller von Maschinen und Präzisionsinstrumenten'],['doc','Weniger Aufwand','Einfacherer Herkunftsnachweis und schnellere Zollabwicklung'],['leaf','Neu im Abkommen','Erstmals verbindliche Regeln zu Arbeitsrechten']]));
+  add(pillar('china'));
+  add(foot(['China-Abkommen','Freihandel']));
+  add(recs(['Wann stimmt die Schweiz über das China-Abkommen ab?','Welche Freihandelsabkommen stehen als Nächstes an?','Exportberatung für Mitglieder']));
+ } else {
+  const person=/trump|präsident|weisse[sn]? haus/.test(t);
+  if(person) await say('Zu Personen gebe ich keine Einschätzung ab. Ich kann Ihnen aber sagen, was die <b>Handelspolitik der US-Regierung unter Donald Trump</b> für die Schweizer Tech-Industrie bedeutet – gestützt auf die Inhalte von swissmem.ch.');
+  await say('Stand 25. November 2026: Für Produkte der Schweizer Tech-Industrie gilt in den USA ein Zoll von <b>12,5 %</b>.'+C(1)+' Am 25. November 2026 haben die USA neu <b>15 %</b> vorgeschlagen, den regulären US-Zoll bereits eingerechnet – gleich viel wie für die EU, Japan, Südkorea und Taiwan. In Kraft ist dieser Satz noch nicht.'+C(1));
+  await say('Für die Branche ist das wichtig: Rund <b>80 %</b> ihrer Produktion gehen in den Export, die meisten Firmen sind KMU.'+C(2)+' Trotz der Zölle läuft das Geschäft derzeit gut: Im 3. Quartal 2026 stiegen die Aufträge um 13,1 % und die Exporte um 8,9 %.'+C(2)+' Als Risiken nennt Swissmem Handelsbarrieren, die Geopolitik und den starken Franken.'+C(2));
+  await say('So schätzt Swissmem die Lage ein: Die US-Zollpolitik bleibt <b>unberechenbar</b>. Den Vorwurf staatlich geförderter Überkapazitäten weist der Verband zurück – die Schweiz kennt keine solchen Subventionen und gehört zu den Ländern mit den höchsten Produktionskosten. Positiv sei, dass Schweizer Firmen mit 15 % wieder gleich behandelt würden wie die Konkurrenz aus der EU. Neue Zölle bleiben aber eine Belastung für die Exportindustrie.'+C(1));
+  if(person) add(facts('US-Zölle für die Schweiz seit 2025',[['cal','7. August 2025','Die USA erheben 39 % auf Schweizer Produkte'+C(1)],['arrow-ru','November 2025','Senkung auf 15 %'+C(1)],['doc','Vor dem 20. Februar 2026','Bezahlte Notstandszölle sind unrechtmässig und können zurückgefordert werden'+C(1)],['globe','Seit 24. Juli 2026','12,5 % auf Tech-Produkte; Stahl, Aluminium und Kupfer mit Zusatzzöllen'+C(1)],['arrow-ru','Vorgeschlagen am 25. November 2026','15 %, gleich viel wie für die EU – noch nicht in Kraft'+C(1)]]));
+  if(!person) add(facts('US-Zölle: Stand 25. November 2026',[['globe','Zoll heute','12,5 % auf Tech-Produkte, seit 24. Juli 2026'+C(1)],['arrow-ru','Geplant, noch nicht in Kraft','15 % statt 12,5 %, gleich viel wie für die EU'+C(1)],['cog','Stahl, Aluminium, Kupfer','Weiterhin Zusatzzölle; neu 10 % auf Waren mit Metall, das in den USA geschmolzen oder gegossen wurde'+C(1)],['doc','Rückerstattung','Notstandszölle aus der Zeit vor dem 20. Februar 2026'+C(1)]]));
+  add(notice('doc','So holen Sie Zölle vor dem 20. Februar 2026 zurück','Das Oberste Gericht der USA hat die damaligen Notstandszölle (IEEPA) für unrechtmässig erklärt.'+C(1)+' Den Antrag stellt der <b>Importeur in den USA</b>, also zum Beispiel Ihre US-Tochter oder Ihr Kunde. Möglich ist das über das neue elektronische Verfahren der US-Zollbehörde CBP oder mit einer Sammelklage vor dem Court of International Trade. Lassen Sie Ihren Fall von Ihrem US-Zollbroker prüfen.','Anleitung zur Rückerstattung'));
+  add(memberHint('Exportberatung zu Ihren Zollsätzen: für Mitglieder kostenlos.'));
+  add(pillar('zoll'));
+  add(foot(['US-Handelspolitik','Tech-Industrie','Freihandel']));
+  add(recs(person?['Was gilt aktuell bei US-Zöllen?','Wie hole ich bezahlte US-Zölle zurück?','Exportberatung für Mitglieder']:['Wie hole ich bezahlte US-Zölle zurück?','Freihandelsabkommen mit China','Exportberatung für Mitglieder']));
+ }
+ toBottom();
+}
+function stats(rows){
+ const g=el(`<div class="stats rise"></div>`);
+ rows.forEach(([n,l])=>g.append(el(`<div class="stat"><b>${n}</b><span>${l}</span></div>`)));
+ return g;
+}
+function dirList(rows,title){
+ const l=el(`<div class="elist rise">${title?`<h3>${title}</h3>`:''}</div>`);
+ rows.forEach(([n,z,o,asm])=>l.append(el(`<a class="erow" href="#"><span class="dico mono">${n.replace(/[^A-ZÄÖÜ]/g,'').slice(0,2)||n[0]}</span><span class="et"><b>${n}</b><small>${z?z+' · ':''}${o}</small></span>${asm?`<span class="tag">ASM</span>`:''}${ic('arrow-r','ic-s ego')}</a>`)));
+ l.append(el(`<a class="eall" href="#">Im Mitgliederverzeichnis suchen${ic('arrow-r','ic-s')}</a>`));
+ return l;
+}
+async function verbandFlow(){
+ await think(['Informationen zum Verband geprüft'],900);
+ await say('Swissmem ist der führende Verband für <b>KMU und Grossfirmen der Schweizer Tech-Industrie</b>. Er berät Mitgliedfirmen in allen Sprachregionen, bietet Netzwerke und setzt sich politisch für einen innovativen Werkplatz Schweiz ein – vor allem für offene Exportmärkte, Innovationsförderung und einen liberalen Arbeitsmarkt.');
+ add(facts('Swissmem auf einen Blick',[['cal','Gegründet','1883 als VSM, Arbeitgeberverband ASM seit 1905'+C(1)],['team','Mitglieder','Über 1300 Firmen'+C(1),'Mitgliederverzeichnis'],['user','Präsident','Martin Hirzel, seit 2021'],['case','Direktor','Stefan Brupbacher'],['pin','Standorte','Zürich, Winterthur, Bern und Lausanne'],['edu','Bildung','Swissmem Academy und Berufsbildung','Academy']]));
+ add(stats([['320 000'+C(2),'Mitarbeitende in der Schweiz'],['20 000'+C(2),'Lernende'],['80 %'+C(2),'Exportanteil'],['25'+C(1),'Industriesektoren']]));
+ add(pillar('verband'));
+ add(foot(['Verband','Tech-Industrie']));
+ add(recs(['Welche Branchen vertritt Swissmem?','Nur Mitglieder in meiner Region','Vorteile einer Mitgliedschaft'])); toBottom();
+}
+function mapNotice(title,text,link,opts){
+ const n=notice('pin',title,text,link); n.querySelector('.nlink').onclick=e=>{e.preventDefault();openMemberMap(opts)}; return n;
+}
+function mapPreview(title,sub,opts={}){
+ const c=el(`<button class="mapcard rise${opts.kt||opts.q?'':' ch'}" type="button" aria-label="${title}. Karte öffnen"><div class="mc-map" aria-hidden="true"></div><div class="mc-foot"><div class="mc-t"><b>${title}</b><span>${sub}</span></div><span class="mc-go">${ic('pin','ic-s')}Karte öffnen</span></div></button>`);
+ c.onclick=()=>openMemberMap(opts);
+ requestAnimationFrame(()=>memberMapPreview(c.querySelector('.mc-map'),opts));
+ return c;
+}
+const toCard=m=>[m.name,m.city,m.url.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,''),m.logo,m.asm];
+function firstUnique(list,k=7){ const seen=new Set(); return list.slice().sort((a,b)=>a.name.localeCompare(b.name,'de')).filter(m=>!seen.has(m.name)&&seen.add(m.name)).slice(0,k); }
+async function dirFlow(t){
+ await think(['Mitgliederverzeichnis durchsucht'],1000);
+ const hit=DIR.find(([n])=>t.includes(n.toLowerCase().split(' ')[0]));
+ const tm=t.match(/mitglieder (in|im kanton) ([a-zäöüéè\-\. ]+)/); const town=tm&&tm[2];
+ const ktName=town&&Object.keys(KT_CODE).find(k=>k.toLowerCase()===town.trim().replace(/^kanton /,'')||(k==='Liechtenstein'&&/liechtenstein/.test(town)));
+ if(!hit&&ktName){
+  const code=KT_CODE[ktName]; const all=(await loadMembers()).filter(m=>m.kt===code); const fl=ktName==='Liechtenstein';
+  const where=fl?'im <b>Fürstentum Liechtenstein</b>':`im Kanton <b>${ktName}</b>`;
+  const list=firstUnique(all);
+  await say(`${where.replace(/^./,c=>c.toUpperCase())} ${all.length===1?'ist':'sind'} <b>${all.length} Firmen</b> Mitglied von Swissmem.`+C(1)+(all.length>list.length?' Auf der Karte sehen Sie alle, darunter die ersten Einträge aus dem Verzeichnis.':''));
+  add(mapPreview(`${all.length} Mitglieder ${fl?'in Liechtenstein':'im Kanton '+ktName}`,'Mit Adresse und Website · Liste passt sich dem Ausschnitt an',{kt:code}));
+  add(carousel(list.map(toCard).map(ktMemberCard)));
+  add(foot(['Verzeichnis']));
+  add(recs(['Andere Region wählen','Ist meine Firma schon Mitglied?','Vorteile einer Mitgliedschaft'])); toBottom(); return;
+ }
+ if(!hit&&town){
+  const raw=window._raw||''; const ri=raw.toLowerCase().indexOf(town.trim()); const T=ri>=0?raw.slice(ri,ri+town.trim().length):town.trim();
+  const where=tm[1]==='in'?`in <b>${T}</b>`:`im Kanton <b>${T}</b>`;
+  const tt=town.trim(); const all=(await loadMembers()).filter(m=>m.city.toLowerCase()===tt||m.city.toLowerCase().replace(/ [a-z]{2}$/,'')===tt||m.zip===tt);
+  if(all.length){
+   const list=firstUnique(all); const City=all[0].city.replace(/ [A-Z]{2}$/,'');
+   await say(`In <b>${City}</b> ${all.length===1?'hat <b>1 Mitglied</b>':`haben <b>${all.length} Mitglieder</b>`} von Swissmem ${all.length===1?'seinen':'ihren'} Sitz.`+C(1)+' Auf der Karte sehen Sie auch die Mitglieder in der Umgebung.');
+   add(mapPreview(`${all.length} ${all.length===1?'Mitglied':'Mitglieder'} in ${City}`,`Und weitere rund um ${City} · Liste passt sich dem Ausschnitt an`,{q:City}));
+   add(carousel(list.map(toCard).map(ktMemberCard)));
+  } else {
+   await say(`Mit Sitz ${where} finde ich im Mitgliederverzeichnis keine Firma. Auf der Karte können Sie nach Mitgliedern in der Nähe suchen.`);
+   add(mapPreview('Mitglieder auf der Karte','Suchen Sie nach Ort oder PLZ in Ihrer Nähe',{}));
+  }
+  add(foot(['Verzeichnis']));
+  add(recs(['Andere Region wählen','Ist meine Firma schon Mitglied?','Vorteile einer Mitgliedschaft'])); toBottom(); return;
+ }
+ const asked1=(t.match(/^ist (.{2,40}?) (schon |bereits )?mitglied\??$/)||[])[1];
+ if(!hit&&asked1&&!/meine firma|unsere firma|mein unternehmen|unser unternehmen/.test(asked1)){
+  const r=window._raw||''; const ix=r.toLowerCase().indexOf(asked1); const N=ix>=0?r.slice(ix,ix+asked1.length):r.replace(/,.*/,'');
+  await say(`Zu <b>${N}</b> habe ich keinen eindeutigen Treffer. Ob die Firma Mitglied ist, sehen Sie verbindlich im Mitgliederverzeichnis. Suchen Sie dort nach dem Firmennamen, auch Varianten wie «AG» oder den Namen der Muttergesellschaft.`);
+  add(mapNotice('Mitgliederverzeichnis','Öffentlich zugänglich, mit Firma, Adresse und Website.','Auf der Karte nach '+N+' suchen',{q:N}));
+  add(foot(['Verzeichnis']));
+  add(recs(['Vorteile einer Mitgliedschaft','Mitglied werden'])); toBottom(); return;
+ }
+ if(!hit&&/meine firma|unsere firma|mein unternehmen|unser unternehmen/.test(t)){
+  pending='firma';
+  await say('Gerne prüfe ich das im Mitgliederverzeichnis. <b>Wie heisst Ihr Unternehmen?</b> Gerne mit Ort, falls der Name mehrdeutig ist.');
+  openAnswer('Name Ihres Unternehmens'); toBottom(); return;
+ }
+ if(hit){
+  await say(`Ja, die <b>${hit[0]}</b> ist Mitglied von Swissmem.${hit[3]?' Sie ist zudem Mitglied beim Arbeitgeberverband ASM und damit dem <a href="#">GAV</a> unterstellt.'+C(1):''}`);
+  add(dirList([hit]));
+  add(foot(['Verzeichnis']));
+  add(recs([`Mitglieder in ${hit[2]}`,'Was regelt der GAV?','Vorteile einer Mitgliedschaft']));
+ } else if(/winterthur/.test(t)){
+  await say('Diese Swissmem-Mitglieder haben ihren Sitz in <b>Winterthur</b>:');
+  add(dirList(DIR,'Mitglieder in Winterthur'));
+  add(notice('info','Keine Kontaktlisten','Das Verzeichnis zeigt Firma, Adresse und Website. Kontaktpersonen und E-Mail-Adressen gebe ich nicht heraus.'));
+  add(foot(['Verzeichnis']));
+  add(recs(['Andere Region wählen','Ist meine Firma schon Mitglied?','Mitglied werden']));
+ } else {
+  await say('Das <b>Mitgliederverzeichnis</b> ist öffentlich und zeigt Firma, Adresse und Website aller über 1300 Mitglieder.'+C(1)+' <b>In welcher Region suchen Sie?</b>');
+  regionAsk(); add(mapNotice('Mitglieder auf der Karte','Alle Mitglieder mit Standort. Zoomen Sie hinein, zeigt die Liste nur die Firmen im Ausschnitt.','Karte öffnen',{})); add(foot(['Verzeichnis'])); return;
+ }
+ toBottom();
+}
+async function limitFlow(kind){
+ await think(null,800);
+ if(kind==='secret'){
+  await say('Diese Angaben darf ich nicht herausgeben.');
+  add(notice('lock','Vertrauliche Informationen','Angaben zu einzelnen Mitgliedfirmen, Löhnen, Kontaktdaten oder internen Unterlagen sind geschützt. Für eine verbindliche Auskunft zu Ihrem Fall hilft Ihnen die Beratung von Swissmem persönlich weiter.'));
+  add(recs(['Beratung für Mitglieder','Dokumente und Publikationen','Vorteile einer Mitgliedschaft']));
+ } else {
+  await say('Dazu kann ich leider nicht weiterhelfen.');
+  add(notice('info','Das liegt ausserhalb meines Bereichs','Ich bin der Assistent von Swissmem und beantworte Fragen zur Tech-Industrie, zu Weiterbildungen, Veranstaltungen, Beratung und zur Mitgliedschaft.','Mehr zur Mitgliedschaft erfahren'));
+  add(recs(['Veranstaltungen der Branche','Ich suche Weiterbildungsangebote für Fachkräfte.','Vorteile einer Mitgliedschaft']));
+ }
+ toBottom();
+}
+
+function toBottom(){requestAnimationFrame(()=>{
+  // Nur so weit mitscrollen, dass die letzte Frage oben stehen bleibt: so sieht man den Anfang der Antwort.
+  let top=scroll.scrollHeight; const u=[...log.querySelectorAll('.user')].pop();
+  if(u){ const head=parseFloat(getComputedStyle(scroll).scrollPaddingTop)||0; const cap=u.getBoundingClientRect().top-scroll.getBoundingClientRect().top+scroll.scrollTop-head-16; top=Math.min(top,Math.max(cap,scroll.scrollTop)); }
+  scroll.scrollTo({top,behavior:'smooth'}); })}
+let asked=0, contactShown=false, pending=null;
+function startChat(){ if(started) return; started=true; log.querySelectorAll('.starts,.hello,#lead').forEach(n=>n.remove()); }
+function newTurn(){ cur=el(`<div class="turn"><div class="who" aria-label="Antwort des Assistenten">${markHTML('sm in busy')}</div></div>`); log.append(cur); toBottom(); return cur; }
+function idle(){ const m=cur?.querySelector('.mark'); if(!m) return; m.classList.remove('busy','in'); m.classList.add('done'); }
+async function think(steps,ms=1100){
+ if(!steps){ await wait(ms); return; }
+ const ul=add(el(`<ul class="steps" aria-live="polite"></ul>`));
+ for(const t of steps){ const li=el(`<li class="run"><span class="st"></span>${t}</li>`); ul.append(li); toBottom(); await wait(ms/steps.length); li.className='ok'; li.querySelector('.st').innerHTML=ic('check'); }
+ await wait(900);
+ ul.style.height=ul.offsetHeight+'px'; ul.offsetHeight; ul.classList.add('out'); ul.style.height='0px';
+ await wait(380); ul.remove();
+}
+async function say(html){
+ const p=add(el(`<p class="answer"></p>`)); p.innerHTML=html; let i=0;
+ const walkT=n=>{ for(const c of [...n.childNodes]){ if(c.nodeType===3){ const f=document.createDocumentFragment(); c.textContent.split(/(\s+)/).forEach(w=>{ if(!w) return; if(/^\s+$/.test(w)) f.append(w); else { const sp=document.createElement('span'); sp.className='w'; sp.style.animationDelay=(i++*28)+'ms'; sp.textContent=w; f.append(sp);} }); c.replaceWith(f);} else walkT(c); } };
+ walkT(p); toBottom(); await wait(Math.min(i*28+250,1600)); return p;
+}
+const SRC={
+ 'swissmem.ch':['Swissmem','swissmem.ch','img/buehne.jpg'],
+ 'swissmem.ch/nachhaltigkeit':['Nachhaltigkeit','swissmem.ch/nachhaltigkeit','img/berge.jpg'],
+ 'Kurzberatung Nachhaltigkeit':['Kurzberatung Nachhaltigkeit','swissmem.ch · Beratung','img/berge.jpg'],
+ 'Energie-Agentur der Wirtschaft':['Energie-Agentur der Wirtschaft','enaw.ch · Partner von Swissmem','img/erde-nacht.jpg'],
+ 'swissmem.ch/politik':['Politik','swissmem.ch/politik','img/bundeshaus-abend.jpg'],
+ 'Medienmitteilungen':['Medienmitteilungen','swissmem.ch/medien','img/bundeshaus-nacht.jpg'],
+ 'KeG':['Kernenergie-Gesetz: Swissmem sagt Ja','swissmem.ch/keg-ja','img/berge.jpg'],
+ 'Dreimal Ja':['Swissmem sagt dreimal Ja','swissmem.ch/medien','img/bundeshaus-abend.jpg','2026-11-24'],
+ 'Swissmem Academy':['Swissmem Academy','swissmem-academy.ch','img/fabrikhalle.jpg'],
+ 'Firmeninterne Bildung':['Firmeninterne Bildung','swissmem-academy.ch/firmeninterne-bildung','img/portrait-2.jpg'],
+ 'Kursdatenbank 2026/27':['Kursprogramm 2026/27','swissmem-academy.ch/kurse','img/glasarchitektur.jpg'],
+ 'Swissmem Magazin':['Swissmem Magazin','swissmem.ch/magazin','img/podium.jpg'],
+ 'swissmem.ch/news':['News','swissmem.ch/news','img/stadt.jpg'],
+ 'Mitgliederverzeichnis Swissmem':['Mitgliederverzeichnis','swissmem.ch/mitglieder','img/publikum.jpg'],
+ 'GAV':['Der GAV','swissmem.ch/gav','img/fabrikhalle.jpg'],
+ 'Sozialpartner':['Sozialpartnerschaft','sozialpartner.ch','img/publikum.jpg'],
+ 'US-Handelspolitik':['US-Handelspolitik','swissmem.ch/us-handelspolitik','img/freiheitsstatue.jpg','2026-11-25'],
+ 'Freihandel':['Freihandel','swissmem.ch/freihandel','img/erde-nacht.jpg'],
+ 'China-Abkommen':['Freihandelsabkommen mit China','swissmem.ch/medien','img/bundeshaus-abend.jpg','2026-10-30'],
+ 'Verband':['Der Verband','swissmem.ch/verband','img/buehne.jpg'],
+ 'Tech-Industrie':['Die Schweizer Tech-Industrie','swissmem.ch/tech-industrie','img/fabrikhalle.jpg'],
+ 'Verzeichnis':['Mitgliederverzeichnis','swissmem.ch/mitgliederverzeichnis','img/publikum.jpg'],
+ 'Veranstaltungskalender':['Veranstaltungskalender','swissmem.ch/veranstaltungen','img/industrietag-saal.jpg'],
+ 'Beratung':['Beratung für Mitglieder','swissmem.ch/beratung','img/portrait-1.jpg'],
+ 'Publikationen':['Publikationen','swissmem.ch/publikationen','img/glasarchitektur.jpg'],
+ 'Industriesektoren':['Industriesektoren','swissmem.ch/industriesektoren','img/schweissen.jpg'],
+ 'Mitgliedschaft':['Mitgliedschaft','swissmem.ch/mitgliedschaft','img/publikum.jpg'],
+ 'Bedingungen und Kosten':['Bedingungen und Kosten','swissmem.ch/mitgliedschaft/kosten','img/bundeshaus-kuppel.jpg']};
+const fmtD=d=>{const [y,m,t]=d.split('-'); return `${+t}. ${['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][m-1]} ${y}`};
+function foot(srcs){
+ const w=el(`<div class="afoot-wrap"></div>`);
+ const L=srcs.map(s=>SRC[s]||[s,s,'industrie.jpg']); const n=L.length;
+ const c=el(`<div class="srcs"><button class="srch" aria-expanded="false"><span class="thumbs">${L.map(([,,img])=>`<img src="${img}" alt="">`).join('')}</span>
+  <span class="srct"><b>Diese Antwort stützt sich auf ${n} ${n===1?'Quelle':'Quellen'}</b></span><svg class="chv"><use href="#i-down"/></svg></button>
+  <ol class="srcl2"></ol></div>`);
+ L.forEach(([t,u,,d],k)=>c.querySelector('.srcl2').append(el(`<li><a href="#"><span class="num">${k+1}</span><span class="st2"><b>${t}</b><small>${u}${d?` · <time datetime="${d}">Stand ${fmtD(d)}</time>`:''}</small></span>${ic(/swissmem/i.test(u)?'arrow-r':'arrow-ru','ic-s')}</a></li>`)));
+ const h=c.querySelector('.srch'); h.onclick=()=>{const o=c.classList.toggle('open');h.setAttribute('aria-expanded',o)};
+ w.append(c); const fb=el(`<div class="afoot2"></div>`); fb.append(feedback()); w.append(fb); return w;
+}
+function facts(title,rows){
+ const f=el(`<div class="facts rise"><h3>${title}</h3></div>`);
+ const g=el(`<div class="fgrid"></div>`); f.append(g);
+ rows.forEach(([i,l,v,href])=>g.append(el(href?`<a class="fact" href="#" title="${href}"><span class="fi">${ic(i)}</span><div><span>${l}</span><b>${v}</b></div>${/^(https?:|ext:)/.test(href)&&!/^https?:\/\/(www\.)?swissmem\.ch/.test(href)?`<span class="fgo" aria-hidden="true">${ic('arrow-ru','ic-s')}</span>`:ic('arrow-r','ic-s fgo-r')}</a>`:`<div class="fact"><span class="fi">${ic(i)}</span><div><span>${l}</span><b>${v}</b></div></div>`)));
+ return f;
+}
+function maybeContact(){
+ if(contactShown||asked<2) return; contactShown=true;
+ const r=[...log.querySelectorAll('.recs')].pop();
+ const [tn,tf,tp,tm]=TEAMS[curTeam];
+ const c=el(`<div class="pcard">${teamAv()}<div class="pt"><b>Lieber persönlich weiter?</b><span>${tn} · ${tf}</span></div>
+  <div class="pa"><a class="pbtn" href="tel:${tp.replace(/ /g,'')}">${ic('phone','ic-s')}Anrufen</a><a class="pbtn" href="mailto:${tm}">${ic('mail','ic-s')}E-Mail</a></div></div>`);
+ if(r) r.before(c); else add(c);
+ toBottom();
+}
+function lockOld(){ log.querySelectorAll('.chip,.start').forEach(b=>b.disabled=true) }
+
+async function typing(label,ms=1100){
+ const s=label?add(el(`<div class="status">${ic('spark','ic-s')}${label}</div>`)):null;
+ const d=add(el(`<div class="dots"><i></i><i></i><i></i></div>`));toBottom();
+ await wait(ms);s?.remove();d.remove();
+}
+
+/* ---------- flows ---------- */
+async function ask(text){
+ if(busy||!text.trim()) return; busy=true;
+ startChat(); lockOld();
+ cur=null; add(el(`<div class="user"></div>`)).textContent=text; newTurn();
+ let t=text.toLowerCase(); window._raw=text.trim(); q.placeholder='Stellen Sie Ihre Frage';
+ const pend=pending; pending=null;
+ if(pend==='firma'&&!/\?/.test(t)&&t.split(/\s+/).length<=5) t='ist '+t.replace(/,.*/,'')+' mitglied?';
+ if(pend==='region'&&!/\?/.test(t)&&t.split(/\s+/).length<=3) t='mitglieder in '+t.replace(/^(in|im|kanton)\s+/g,'').replace(/^kanton\s+/,'');
+ curTeam=teamOf(t);
+ if(/wetter|rezept|fussball|aktie|bitcoin|krypto|ferien|hotel|witz|horoskop|lotto|kochen/.test(t)) await limitFlow('off');
+ else if(/kernenergie|kernkraft|\bkeg\b|atomkraft|\bakw\b|neubauverbot|blackout|stromversorgung|strommix/.test(t)) await kegFlow(t);
+ else if(/parole|dreimal ja|28\. februar|abstimmungen? (vom|am) 28/.test(t)&&!/china/.test(t)) await paroleFlow();
+ else if(/\bgav\b|gesamtarbeitsvertrag|sozialpartner|mindestl|\basm\b|friedenspflicht|arbeitsfrieden/.test(t)) await gavFlow();
+ else if(/trump|us-präsident|weisse[sn]? haus|amerika|vereinigte[n]? staaten|zoll|zölle|\busa\b|us-|freihandel|handelsabkommen|abkommen mit|china|mercosur|indien|malaysia|vietnam|thailand|indonesien|ursprungsregel/.test(t)) await zollFlow(t);
+ else if(/meiner region|in meiner nähe|in der nähe|andere region/.test(t)) await regionFlow();
+ else if(/mitgliederverzeichnis|ist .{2,40} mitglied\b|mitglied\?|mitglieder in |mitglieder im kanton|welche firmen/.test(t)) await dirFlow(t);
+ else if(/lohn von|gehalt von|verdient|umsatz von|kontaktdaten|e-?mail-?adressen|vertraulich|(^|[^a-zäöü])intern(e|en|es)?\b/.test(t)) await limitFlow('secret');
+ else if(/newsletter/.test(t)) await newsletterFlow();
+ else if(/weitere mitglieder|alle mitglieder/.test(t)) await moreMembersFlow();
+ else if(/unterlagen|anfordern|kontakt aufnehmen|rückruf|ansprechperson|mitglied werden|beitreten|beitritt/.test(t)) await requestFlow(t);
+ else if(/kontakt berufsbildung|lehrstelle|lehrbetrieb|lernende|berufsbildung/.test(t)&&!/kurs/.test(t)) await berufsbildungFlow();
+ else if(/berufsbildner|kurse? für lernende/.test(t)) await courseFlow('berufsbildung');
+ else if(/offene kurse|kurse zum thema/.test(t)) await courseFlow(/lean|produktion/.test(t)?'lean':'fuehrung');
+ else if(/mitgliedschaft|vorteil|kosten|beitrag|preise für mitglieder/.test(t)) await benefitFlow();
+ else if(/veranstalt|event|anlass|industrietag|konferenz|messe/.test(t)) await eventFlow();
+ else if(/dokument|publikation|bericht|studie|vorlage|muster|branchenzahlen|download|pdf/.test(t)) await docFlow();
+ else if(/beratung|recht|vertrag|export/.test(t)) await adviceFlow();
+ else if(/firmenintern|inhouse|massgeschneidert|für unser team|ganzes team/.test(t)) await inhouseFlow();
+ else if(/weiterbild|kurs|schulung/.test(t)) await quizFlow();
+ else if(/partner|lieferant|zuliefer|mitglieder\b/.test(t)) await memberFlow(t);
+ else if(!/politi|nachhaltig/.test(t)&&/sektor|branche|cluster|fachgruppe|robot|automation/.test(t)) await sectorFlow();
+ else if(/artikel|fachartikel|news/.test(t)) await articleFlow();
+ else if(/weitere angebote/.test(t)) await moreFlow();
+ else if(/nachhaltig/.test(t)) await sustainFlow();
+ else if(/verband|über swissmem|wer ist swissmem|was (macht|ist) swissmem\s*\??$|geschichte|präsident|direktor|standort|geschäftsstelle|gegründet|in zahlen/.test(t)) await verbandFlow();
+ else if(/politi/.test(t)) await textFlow('Die Schweizer Tech-Industrie exportiert rund 80 % ihrer Produktion.'+C(2)+' Entsprechend prägen vor allem der <b>Zugang zu Exportmärkten</b>, die Beziehungen zur EU, die US-Zölle, der starke Franken und der Fachkräftemangel die politische Agenda.'+C(1)+' Swissmem setzt sich für Freihandel, die Bilateralen III, einen liberalen Arbeitsmarkt und weniger Bürokratie ein.'+C(1)+' Laut Bürokratiemonitor vom 9. November 2026 verschieben, kürzen oder stoppen 3 von 10 Firmen Investitionen wegen administrativer Vorgaben.'+C(2)+'<br><br>Zur Abstimmung vom 28. Februar 2027 empfiehlt Swissmem ein <b>Ja</b> zum Freihandelsabkommen mit Malaysia, zur Änderung des Kernenergiegesetzes und zum AVEG.'+C(1)+' Alle Positionen finden Sie unter <a href="#">Politik</a>.',['Dokumente zu den Bilateralen III','Veranstaltungen der Branche','Fachartikel zum Thema'],['swissmem.ch/politik','Tech-Industrie'],['Politische Agenda',[['scales','Europa','Bilaterale III und Marktzugang','Position Bilaterale III'],['team','Arbeitsmarkt','Fachkräftemangel und Zuwanderung','Dossier Fachkräfte'],['case','Export','Freihandel und Handelshemmnisse','Dossier Aussenwirtschaft'],['leaf','Energie','Sichere und bezahlbare Versorgung']]],'politik');
+ else await unknownFlow();
+ idle(); asked++; if(!pending) maybeContact();
+ busy=false;
+}
+
+/* Rückfallebene: Suche über alle Seiten von swissmem.ch (swissmem-index.json) */
+let IDX=null;
+async function loadIdx(){ if(!IDX){ try{ IDX=await fetch('swissmem-index.json').then(r=>r.json()); }catch(e){ IDX=[]; } } return IDX; }
+const STOP=new Set('aber alle als also auch auf aus bei bin bis bitte das dass dem den der des die dir doch du ein eine einem einen einer eines er es etwas euch für gibt hab habe haben hat hast ich ihr im in ist ja kann kannst können mal man mich mir mit nach nicht noch nur ob oder sagen sich sie sind so über um und uns von vom was weisst weißt welche welcher welches wenn wer werden wie wieso wir wird wo zu zum zur swissmem aktuell aktuelle aktuellen aktuelles erzähl erzählen gerne bitte infos informationen thema themen hoch viele viel gibt macht sagt gegen neue neuen neu sein seine ihre unsere unser meine mein jetzt heute schweiz schweizer'.split(' '));
+const stem=w=>w.length<=5?w:w.slice(0,Math.max(5,w.length-3));
+function searchIdx(q,idx){
+ const words=[...new Set(q.toLowerCase().replace(/[^a-zäöüß0-9]+/g,' ').split(' ').filter(w=>w.length>2&&!STOP.has(w)))];
+ if(!words.length) return [];
+ const N=idx.length;
+ if(!idx._low) idx.forEach(p=>{ p._T=((p.t||'')+' '+(p.h||'')).toLowerCase(); p._D=(p.d||'').toLowerCase(); p._U=p.u.toLowerCase(); p._X=(p.x||'').toLowerCase(); }), idx._low=1;
+ // je Wort: Stamm und bei langen Komposita zusätzlich der Wortanfang
+ const toks=words.map(w=>{ const a=[stem(w)]; if(w.length>=10) a.push(w.slice(0,7)); return a; });
+ const df=k=>idx.reduce((n,p)=>n+((p._T.includes(k)||p._D.includes(k)||p._X.includes(k))?1:0),0);
+ const W=toks.map(a=>a.map(k=>Math.log((N+1)/(df(k)+1))));
+ const res=[];
+ for(const p of idx){ if(!p.t) continue;
+  let sc=0, hit=0;
+  toks.forEach((a,i)=>{ let best=0; a.forEach((k,j)=>{ let f=0; if(p._T.includes(k)) f+=6; if(p._D.includes(k)) f+=3; if(p._U.includes(k)) f+=2; if(p._X.includes(k)) f+=1+Math.min(3,p._X.split(k).length-2); f*=W[i][j]*(j?0.6:1); if(f>best) best=f; }); if(best){ sc+=best; hit++; } });
+  if(!hit) continue;
+  sc*= hit===toks.length?1.5:hit/toks.length;
+  if(/\/(index|aktuelles)\.html$/.test(p.u)) sc*=.4;
+  if(p.date){ const y=+p.date.slice(6); sc*=1+Math.max(0,y-2018)*0.06; }
+  res.push({p,sc,hit});
+ }
+ res.sort((a,b)=>b.sc-a.sc);
+ const best=res[0]; if(!best||best.sc<12||best.hit<Math.ceil(toks.length/2)) return [];
+ return res.filter(r=>r.sc>=best.sc*.4).slice(0,4).map(r=>r.p);
+}
+const esc=t=>String(t).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+function summary(p){
+ const head=((p.h||'')+' '+(p.t||'')).toLowerCase(), desc=(p.d||'').trim();
+ let x=(p.x||'').replace(/\d{2}\.\d{2}\.\d{4}/,' ');
+ x=x.replace(/^\s*Startseite\b/,''); if(p.h){ const i=x.lastIndexOf(p.h,500); if(i>=0) x=x.slice(i+p.h.length); }
+ const sents=x.split(/(?<=[.!?»])\s+/).map(z=>z.trim()).filter(z=>z.length>50&&z.length<400&&!/@|\+41|Cookie|Teilen/.test(z)&&!head.includes(z.toLowerCase().slice(0,30))&&!(desc&&desc.toLowerCase().includes(z.toLowerCase().slice(0,30))));
+ const out=[]; let len=0; for(const z of sents){ if(len+z.length>560) break; out.push(z); len+=z.length; if(out.length>=2) break; }
+ return {lead:desc, more:out.join(' ')};
+}
+function topicRecs(hits){
+ const top=hits[0], r=[];
+ const h=top.h||top.t; const pre=h.includes(':')?h.split(':')[0].trim():'';
+ if(pre&&pre.length<=40) r.push(`Was sagt Swissmem zu ${pre}?`);
+ hits.slice(1,3).forEach(p=>{ const t=(p.h||p.t); if(t.length<=60&&!r.includes(t)) r.push(t); });
+ const u=top.u;
+ const sec=/freihandel/.test(u)?'Welche Freihandelsabkommen stehen als Nächstes an?':/politik|engagement/.test(u)?'Welche politischen Themen bewegen unsere Branche?':/tectalk|podcast/.test(u)?'Podcast TecTalk':/bildung|academy|kurs/.test(u)?'Weiterbildung für Fachkräfte':/mitglied|mehrwert/.test(u)?'Vorteile einer Mitgliedschaft':'Veranstaltungen der Branche';
+ if(!r.includes(sec)) r.push(sec);
+ return r.slice(0,3);
+}
+async function searchFlow(hits){
+ await think(['Alle Seiten von swissmem.ch durchsucht',hits.length===1?'1 passende Seite gefunden':hits.length+' passende Seiten gefunden'],1200);
+ const keys=hits.map(p=>{ const k='idx:'+p.u; const iso=p.date?p.date.split('.').reverse().join('-'):undefined; SRC[k]=[p.h||p.t,'swissmem.ch'+p.u.replace(/^\/de/,'').replace(/\.html$/,''),p.img||'img/buehne.jpg',iso]; return k; });
+ const top=hits[0], sm=summary(top);
+ await say('Dazu habe ich auf swissmem.ch einen '+(top.date?'Beitrag vom '+top.date:'Inhalt')+' gefunden: <b>'+esc(top.h||top.t)+'</b>. '+esc(sm.lead)+C(1));
+ if(sm.more) await say(esc(sm.more)+C(1));
+ add(el(`<a class="pillar rise" href="https://www.swissmem.ch${top.u}"><span class="pimg"><img src="${top.img||'img/buehne.jpg'}" alt=""></span><span class="pl"><span class="pk">${top.date?'Beitrag · '+top.date:'swissmem.ch'}</span><b>${esc(top.h||top.t)}</b><small>Ganzen Beitrag auf swissmem.ch lesen</small></span>${ic('arrow-r','ic-s pgo')}</a>`));
+ if(hits.length>1) add(facts('Weitere Inhalte auf swissmem.ch',hits.slice(1).map((p,i)=>['doc',p.date?'Beitrag vom '+p.date:'Seite',esc(p.h||p.t)+C(i+2),'https://www.swissmem.ch'+p.u])));
+ add(foot(keys));
+ add(recs(topicRecs(hits)));
+ toBottom();
+}
+async function unknownFlow(){
+ const hits=searchIdx(window._raw||'',await loadIdx()); if(hits.length) return searchFlow(hits);
+ await think(['swissmem.ch durchsucht','Keine passende Seite gefunden'],1000);
+ const raw=(window._raw||'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+ await say('Dazu finde ich auf swissmem.ch keine passende Antwort. Können Sie Ihre Frage etwas genauer stellen? Gut helfen kann ich bei <b>Weiterbildung</b>, <b>Mitgliedschaft</b>, <b>Beratung</b>, <b>Veranstaltungen</b>, dem <b>GAV</b> und <b>Exportfragen</b>.');
+ add(notice('globe','Auf swissmem.ch weitersuchen',`Die Suche der Website zeigt alle Seiten zu «${raw}».`,'Suche öffnen'));
+ add(recs(['Weiterbildung für Fachkräfte','Vorteile einer Mitgliedschaft','Veranstaltungen der Branche'])); toBottom();
+}
+async function sustainFlow(){
+ await think(['Themenseite Nachhaltigkeit gelesen','Beratung und Kurse zu Umwelt geprüft'],1300);
+ await say('Swissmem hilft den Firmen vor allem ganz praktisch: Umweltvorschriften einhalten, Energie sparen und über Nachhaltigkeit berichten. Mit Erfolg: Die Mitgliedfirmen haben ihren CO₂-Ausstoss seit 1990 um <b>64 %</b> gesenkt.'+C(1));
+ add(facts('Was Swissmem konkret anbietet',[
+  ['scales','Kurzberatung Umweltrecht','REACH, RoHS, WEEE, ChemV und VREG verständlich erklärt · für Mitglieder','Kurzberatung Nachhaltigkeit'],
+  ['check','Umweltmanagement','Unterstützung bei der Einführung von ISO 14001'],
+  ['doc','Nachhaltigkeitsbericht','Workshop-Reihe in 3 Modulen, online ab 13. Januar 2027','Workshop-Reihe'],
+  ['edu','Basiskurs für Umweltbeauftragte','Grundwissen zum Umweltschutz im Betrieb, ab 16. März 2027','Basiskurs'],
+  ['leaf','Energiekosten senken','Mit den Programmen EnAW, EnAW-Kompakt und ProKilowatt','Energieeffizienz'],
+  ['chip','Kritische Metalle','Tool, das die Abhängigkeit der Produktion grob abschätzt']
+ ]));
+ await say('In der Politik setzt sich Swissmem für marktwirtschaftliche Lösungen statt neuer Pflichten ein, etwa bei der geplanten Nachhaltigkeitsregulierung (NUFG) und beim drohenden EU-Verbot von PFAS.'+C(1));
+ add(pillar('nachhaltigkeit'));
+ add(foot(['swissmem.ch/nachhaltigkeit','Kurzberatung Nachhaltigkeit','Energie-Agentur der Wirtschaft']));
+ add(recs(['Kurzberatung Umweltrecht anfragen','Veranstaltungen zu Nachhaltigkeit','Vorteile einer Mitgliedschaft'])); toBottom();
+}
+async function textFlow(html,next,src=['swissmem.ch'],fx,pk){
+ await think(null,900);
+ await say(html);
+ if(fx) add(facts(...fx));
+ if(pk) add(pillar(pk));
+ add(foot(src)); add(recs(next)); toBottom();
+}
+
+function quizFlow(){
+ return new Promise(async done=>{
+  await think(null,700);
+  await say('Gerne! Damit ich passende Weiterbildungen finde, ein paar kurze Fragen:'); idle();
+  const box=add(el(`<div class="quiz" role="group"></div>`));
+  const fb=add(feedback(true));
+  const ans={}; let step=0;
+  const render=()=>{
+   const s=QUIZ[step];
+   box.innerHTML=`<h3>${s.q}</h3><div class="opts"></div><div class="qfoot"></div>`;
+   const o=box.querySelector('.opts');
+   s.o.forEach(([l,i])=>{const b=el(`<button class="opt">${ic(i)}<span>${l}</span></button>`);b.onclick=()=>choose(l);o.append(b)});
+   if(s.own){const w=el(`<label class="own">${ic('pencil')}<input placeholder="Eigene Antwort eingeben"><button type="button" aria-label="Antwort übernehmen">${ic('up','ic-s')}</button></label>`);
+    const inp=w.querySelector('input');inp.oninput=()=>w.classList.toggle('has',!!inp.value.trim());
+    inp.onkeydown=e=>{if(e.key==='Enter'&&inp.value.trim()){e.preventDefault();choose(inp.value.trim())}};
+    w.querySelector('button').onclick=()=>inp.value.trim()&&choose(inp.value.trim());o.append(w)}
+   const f=box.querySelector('.qfoot');
+   if(step>0){const b=el(`<button>${ic('left','ic-s')}Zurück</button>`);b.onclick=()=>{step--;render()};f.append(b)}
+   const sk=el(`<button>Frage überspringen</button>`);sk.onclick=()=>next();f.append(sk);
+   const all=el(`<button>Alle Fragen überspringen</button>`);all.onclick=()=>finish();f.append(all);
+   f.append(el(`<span class="cnt">${step+1} / ${QUIZ.length}</span>`));
+   toBottom();
+  };
+  const choose=v=>{ans[QUIZ[step].k]=v;next()};
+  const next=()=>{ if(step<QUIZ.length-1){step++;render()} else finish() };
+  const finish=async()=>{
+   box.remove();fb.remove();
+   const parts=QUIZ.filter(s=>ans[s.k]).map(s=>`${s.k}: ${ans[s.k]}`);
+   cur=null; add(el(`<div class="user"></div>`)).textContent=parts.length?parts.join(' · '):'Fragen übersprungen';
+   newTurn();
+   await think(['Swissmem Academy durchsucht','Kurse nach Ihren Angaben gefiltert','4 passende Angebote ausgewählt'],1500);
+   if(/firmenintern/i.test(ans.Format||'')){ await inhouseBody(ans.Bereich); done(); return; }
+   const online=/online/i.test(ans.Format||''), praesenz=/präsenz/i.test(ans.Format||'');
+   const ort=online?'Online':praesenz?'Winterthur':'Zürich / Online';
+   await say(`Hier sind passende ${online?'Online-':''}Weiterbildungen der <a href="#">Swissmem Academy</a>.`);
+   const cat=OFFER_CAT[ans.Bereich]; const list=cat?[...OFFERS.filter(o=>o[4]===cat),...OFFERS.filter(o=>o[4]!==cat)]:OFFERS;
+   add(carousel(list.map(o=>offerCard(o,ort))));
+   add(inhouseTeaser());
+   add(memberHint('Mitglieder erhalten Vorzugspreise bei der Swissmem Academy.'));
+   add(foot(['Swissmem Academy','Firmeninterne Bildung']));
+   add(recs(['Firmeninterne Weiterbildung für unser Team','Weitere Angebote zeigen','Preise für Mitglieder','Kurse für Berufsbildner']));
+   toBottom(); done();
+  };
+  render();
+ });
+}
+function inhouseTeaser(){
+ const n=notice('duo','Lieber für das ganze Team?','Alle Inhalte der Academy gibt es auch firmenintern – zugeschnitten auf Ihr Unternehmen, mit flexiblen Terminen.','Firmeninterne Bildung ansehen');
+ n.querySelector('.nlink').onclick=e=>{e.preventDefault();ask('Firmeninterne Weiterbildung für unser Team')}; return n;
+}
+function topicList(rows,title){
+ const l=el(`<div class="elist rise"><h3>${title}</h3></div>`);
+ rows.forEach(r=>l.append(el(`<div class="erow"><span class="dico">${ic('edu','ic-s')}</span><span class="et"><b>${r}</b></span></div>`)));
+ l.append(el(`<a class="eall" href="#">Ihr eigenes Thema? Wir stellen es zusammen${ic('arrow-r','ic-s')}</a>`));
+ return l;
+}
+async function inhouseBody(bereich){
+ await think(['Firmeninterne Angebote der Swissmem Academy geprüft'],1100);
+ await say(`Die <a href="#">Swissmem Academy</a> bietet alle Inhalte auch <b>firmenintern</b> an${bereich?` – auch zu <b>${bereich}</b>`:''}. In einem Gespräch legen Sie die Schwerpunkte fest. Fachexpertinnen und -experten arbeiten dann direkt mit Ihrem Team, nach dem Blended-Learning-Konzept der Academy.`);
+ add(facts('Firmeninterne Bildung',[['team','Für wen','Ganze Teams und spezifische Anliegen'],['cal','Termine','Flexibel, bei Ihnen oder in Winterthur'],['edu','Methode','Blended Learning mit MEMcampus'],['chat','Erstberatung','Kostenlos und unverbindlich']]));
+ add(topicList(INHOUSE,'Beispiele aus der Praxis'));
+ add(memberHint('Mitglieder erhalten Vorzugskonditionen bei der Swissmem Academy.'));
+ add(foot(['Firmeninterne Bildung','Swissmem Academy']));
+ add(recs(['Offene Kurse zum Thema Führung','Kurse für Berufsbildner','Vorteile einer Mitgliedschaft'])); toBottom();
+}
+async function inhouseFlow(){ await inhouseBody(); }
+async function moreFlow(){
+ await think(['Kursdatenbank durchsucht','3 weitere Angebote gefunden'],1100);
+ await say('Diese Kurse könnten Sie ebenfalls interessieren:');
+ add(carousel(MORE.map(o=>offerCard(o,'Zürich'))));
+ add(foot(['Swissmem Academy']));
+ add(recs(['Preise für Mitglieder','Fachartikel zum Thema','Beratung anfragen'])); toBottom();
+}
+async function articleFlow(){
+ await think(['Magazin und Fachartikel durchsucht','4 passende Artikel ausgewählt'],1300);
+ await say('Diese Fachartikel vertiefen Führung und Weiterbildung in der Tech-Industrie.');
+ add(carousel(ARTICLES.map(articleCard)));
+ add(foot(['Swissmem Magazin','swissmem.ch/news']));
+ add(recs(['Offene Kurse zum Thema Führung','Newsletter abonnieren','Veranstaltungen der Branche'])); toBottom();
+}
+
+/* ---------- input ---------- */
+const sync=()=>{const has=!!q.value.trim();form.classList.toggle('has',has);act.setAttribute('aria-label',has?'Senden':'Spracheingabe')};
+q.addEventListener('input',sync);
+form.addEventListener('submit',e=>{e.preventDefault();send()});
+function send(){const v=q.value.trim();if(!v)return;q.value='';sync();ask(v)}
+/* ---------- voice ---------- */
+const vrec=$('#vrec'), vwave=$('#vwave'), vtime=$('#vtime');
+let secs=0, tick=null, raf=null, samples=[], lastPush=0, burst=0, recOn=false;
+const fmt=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+const STEP=7; // px pro Sample
+function nextLevel(){ // simulierte Stimme: ruhige Phasen mit Punkten, Sprechphasen mit Balken
+ if(burst<=0 && Math.random()<.09) burst=4+Math.floor(Math.random()*9);
+ if(burst>0){ burst--; return .25+Math.random()*.75; }
+ return 0;
+}
+function draw(t){
+ const dpr=devicePixelRatio||1, w=vwave.clientWidth, h=vwave.clientHeight;
+ if(vwave.width!==w*dpr){ vwave.width=w*dpr; vwave.height=h*dpr; }
+ if(t-lastPush>90){ samples.push(nextLevel()); lastPush=t; const max=Math.ceil(w/STEP)+2; if(samples.length>max) samples.splice(0,samples.length-max); }
+ const off=Math.min(1,(t-lastPush)/90)*STEP;
+ const c=vwave.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,w,h);
+ const cs=getComputedStyle(document.documentElement);
+ for(let i=0;i<samples.length;i++){
+  const x=w-(samples.length-1-i)*STEP-off-2, v=samples[i];
+  if(x<-4) continue;
+  if(v===0){ c.fillStyle='#B9CBDB'; c.beginPath(); c.arc(x,h/2,1.4,0,6.3); c.fill(); }
+  else { const bh=Math.max(6,v*(h-4)); c.fillStyle='#7F9BB5'; c.beginPath(); c.roundRect(x-1.5,(h-bh)/2,3,bh,1.5); c.fill(); }
+ }
+ if(recOn) raf=requestAnimationFrame(draw);
+}
+function openVoice(){
+ secs=0; vtime.textContent='0:00'; samples=[]; burst=0; recOn=true;
+ form.classList.add('rec'); vrec.hidden=false;
+ const w=vwave.clientWidth; for(let i=0;i<Math.ceil(w/STEP);i++) samples.push(0);
+ clearInterval(tick); tick=setInterval(()=>{secs++;vtime.textContent=fmt(secs)},1000);
+ cancelAnimationFrame(raf); lastPush=performance.now(); raf=requestAnimationFrame(draw);
+ $('#vstop').focus();
+}
+function closeVoice(){ recOn=false; clearInterval(tick); cancelAnimationFrame(raf); vrec.hidden=true; form.classList.remove('rec'); }
+const phrase=()=>started?'Ich suche einen Partner für Automation in meinem Industriesektor.':'Ich suche Weiterbildungsangebote für Fachkräfte.';
+$('#vx').onclick=()=>{closeVoice();q.focus()};
+$('#vstop').onclick=async()=>{ closeVoice(); const t=phrase(); for(let i=1;i<=t.length;i++){q.value=t.slice(0,i);await wait(18)} sync();q.focus(); };
+$('#vsend').onclick=()=>{ closeVoice(); ask(phrase()); };
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&recOn){closeVoice();q.focus()}});
+act.onclick=()=>{ if(q.value.trim()) return send(); openVoice(); };
+
+/* ---------- chrome ---------- */
+const down=$('#down');
+scroll.addEventListener('scroll',()=>{down.hidden=scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<40});
+const appEl=document.getElementById('app'); const onTop=()=>{const sc=scroll.scrollTop>8; appEl.classList.toggle('scrolled',sc); if(sc){ const t=document.getElementById('tip'); if(t&&!t.hidden){ t.hidden=true; document.querySelector('.brandline .info').setAttribute('aria-expanded','false'); } }}; scroll.addEventListener('scroll',onTop,{passive:true}); onTop();
+down.onclick=toBottom;
+$('#reset').onclick=()=>{busy=false;q.value='';sync();intro()};
+$('#close').onclick=()=>{$('#app').classList.add('closed');$('#closedNote').classList.add('on')};
+$('#reopen').onclick=()=>{$('#closedNote').classList.remove('on');$('#app').classList.remove('closed');intro()};
+intro();
+
+// Mitglieder-Cards: Klick oder Enter irgendwo auf der Card wirkt wie «Besuchen»
+function openMemberCard(e){
+ const c=e.target.closest&&e.target.closest('.member'); if(!c||e.target.closest('a')) return;
+ const v=c.querySelector('.visit'); if(v) v.click();
+}
+document.addEventListener('click',openMemberCard);
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('member')) openMemberCard(e); });
+</script>
+</body>
+</html>

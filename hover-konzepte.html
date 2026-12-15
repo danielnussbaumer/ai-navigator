@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hover-Konzepte · Karten</title>
+<style>
+@font-face{font-family:"Meta Pro";font-weight:400;src:local("Meta Pro"),local("MetaPro-Normal"),url(fonts/FFMetaProRegular.TTF) format("truetype");font-display:swap}
+@font-face{font-family:"Meta Pro";font-weight:500;src:local("Meta Pro Medium"),local("MetaPro-Medium"),url(fonts/FFMetaProMedium.TTF) format("truetype");font-display:swap}
+@font-face{font-family:"Meta Pro";font-weight:700;src:local("Meta Pro Bold"),local("MetaPro-Bold"),url(fonts/FFMetaProBold.TTF) format("truetype");font-display:swap}
+:root{--brand:#0072BA;--brand-strong:#005A94;--deep:#0B3354;--soft:#4F7190;--tint:#E3EEF7;--n100:#EFF2F5;--page:#F4F8FB;--t:.5s ease;--g:3px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);font-family:"Meta Pro",system-ui,sans-serif;color:var(--deep)}
+header{position:sticky;top:0;z-index:10;background:rgba(244,248,251,.92);backdrop-filter:blur(8px);padding:24px 48px 16px;display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap;border-bottom:1px solid var(--tint)}
+header h1{margin:0;font-size:28px;font-weight:700}
+header p{margin:4px 0 0;color:var(--soft);font-size:15px;max-width:640px}
+.toggle{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:15px;cursor:pointer;user-select:none}
+.toggle input{width:18px;height:18px;accent-color:var(--brand)}
+main{padding:32px 48px 80px;display:grid;grid-template-columns:1fr;gap:32px;max-width:1200px}
+section{background:rgba(255,255,255,.45);border-radius:24px;padding:24px}
+section h2{margin:0;font-size:18px;font-weight:700;display:flex;gap:10px;align-items:baseline}
+section h2 span{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:999px;background:var(--deep);color:#fff;font-size:14px}
+section .d{margin:6px 0 18px;color:var(--soft);font-size:14px;line-height:1.45}
+.row{display:flex;gap:20px;align-items:stretch}
+
+/* Basiskarte wie im Prototyp: Fläche liegt in ::before, damit nur sie wächst und Inhalt stehen bleibt */
+.card{position:relative;isolation:isolate;flex:1;min-width:0;border-radius:24px;cursor:pointer;color:var(--deep);text-decoration:none;display:flex;flex-direction:column}
+.card::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:#fff;transition:inset var(--t),box-shadow var(--t),background var(--t),outline-color var(--t)}
+.up .card.on::before{inset:calc(var(--g) * -1)}
+.down .card.on::before{inset:var(--g);border-radius:calc(24px + var(--g))}
+.up .card.on::before{border-radius:calc(24px + var(--g))}
+.card::before{transition:inset var(--t),border-radius var(--t),box-shadow var(--t),background var(--t),outline-color var(--t)}
+.lbl{font-size:13px;font-weight:500;color:var(--soft);margin:0 0 8px}
+.offer{min-height:300px;padding:52px 20px 20px;gap:10px}
+.flag{position:absolute;top:0;right:0;background:var(--brand);color:#fff;font-size:12px;font-weight:500;padding:6px 14px 6px 26px;border-radius:0 24px 0 0;clip-path:polygon(14px 0,100% 0,100% 100%,0 100%);transition:background var(--t)}
+.pre{display:flex;align-items:center;gap:8px;color:var(--brand);font-weight:500;font-size:15px}
+.pre svg{width:16px;height:16px}
+.card h4{margin:2px 0 0;font-size:21px;line-height:1.2;font-weight:700;transition:color var(--t)}
+.card p{margin:0;font-size:15px;line-height:1.45}
+.det{margin-top:auto;display:flex;gap:16px;font-size:13px}
+.det div+div{border-left:1px solid var(--tint);padding-left:16px}
+.det b{display:block;font-weight:500}.det span{color:var(--soft)}
+.member{min-height:300px;padding:24px 20px 20px;gap:10px}
+.logo{position:absolute;top:20px;right:20px;width:64px;height:64px;border-radius:12px;background:#fff;border:1px solid var(--tint);display:grid;place-items:center;font-weight:700;color:var(--brand)}
+.tag{background:var(--n100);color:var(--deep);font-size:12px;font-weight:400;padding:3px 8px;border-radius:4px}
+.member .pre{min-height:64px;padding-right:76px}
+.mfoot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--soft)}
+.visit{display:inline-flex;align-items:center;gap:6px;background:var(--brand);color:#fff;font-weight:500;font-size:14px;padding:8px 16px;border-radius:999px}
+.visit svg{width:14px;height:14px}
+.go{position:absolute;right:20px;bottom:20px;width:20px;height:20px;color:var(--deep);opacity:0;translate:-6px 0;transition:opacity var(--t),translate var(--t)}
+.member .go{display:none}
+.accent{position:absolute;left:0;top:24px;bottom:24px;width:4px;border-radius:0 4px 4px 0;background:var(--brand);transform:scaleY(0);transition:transform var(--t)}
+.ul{background:linear-gradient(currentColor,currentColor) 0 100%/0 2px no-repeat;transition:background-size var(--t)}
+
+/* 1 Nur Grösse */
+/* 2 Dezenter Schatten */
+.k2 .card.on::before{box-shadow:0 6px 16px rgba(11,51,84,.06),0 1px 3px rgba(11,51,84,.04)}
+/* 3 Feiner blauer Rand */
+.k3 .card::before{outline:1px solid transparent;outline-offset:-1px}
+.k3 .card.on::before{outline-color:rgba(0,114,186,.45)}
+/* 4 Titel blau */
+.k4 .card.on h4{color:var(--brand)}
+/* 5 Pfeil erscheint */
+.k5 .card.on .go{opacity:1;translate:0 0}
+.k5 .member .visit{transition:background var(--t)}.k5 .member.on .visit{background:var(--brand-strong)}
+/* 6 Akzentstreifen links */
+.k6 .card{overflow:visible}.k6 .card.on .accent{transform:scaleY(1)}
+/* 7 Anheben */
+.k7 .card{transition:translate var(--t)}
+.k7 .card.on{translate:0 -3px}
+.k7 .card.on::before{inset:0;box-shadow:0 10px 22px rgba(11,51,84,.08)}
+/* 8 Titel unterstreichen */
+.k8 .card.on .ul{background-size:100% 2px}
+/* 9 Verlauf aus der Ecke */
+.k9 .card.on::before{background:radial-gradient(120% 90% at 100% 0,rgba(0,114,186,.07),rgba(0,114,186,0) 60%),#fff}
+/* 10 Hof wie das Eingabefeld */
+.k10 .card.on::before{box-shadow:0 0 0 5px #DCE9F4}
+/* Beispiel: Band wandert mit der Fläche */
+.kband .card{flex:0 0 calc(50% - 10px)}
+.kband .flag{transition:background var(--t),translate var(--t)}
+.kband .up .card.on .flag{translate:var(--g) calc(var(--g) * -1)}
+.kband .down .card.on .flag{translate:calc(var(--g) * -1) var(--g)}
+/* Runde 2: Favoriten Schatten + Kontur, wachsend, Label bleibt stehen */
+.v .card::before,.v .bg{outline:1px solid transparent;outline-offset:-1px}
+/* Neue Kartentypen: Bildrahmen .bg wächst wie die Fläche, Bild zoomt langsam wie auf myswitzerland.com, Text bleibt stehen */
+.bg{position:absolute;inset:0;z-index:-1;border-radius:24px;overflow:hidden;transition:inset var(--t),border-radius var(--t),box-shadow var(--t),outline-color var(--t)}
+.bg img{width:100%;height:100%;object-fit:cover;display:block;transition:scale 1s cubic-bezier(.11,.74,.35,.92)}
+/* Karte (auch Bildrahmen) wird kleiner, Bild zoomt hinein – wie myswitzerland.com */
+.card.on .bg{inset:var(--g);border-radius:calc(24px + var(--g))}
+/* Band: liegt in einer Ebene, die mit der Karte schrumpft und es an der Kante beschneidet.
+   Das Band selbst wird gegenläufig verschoben und bleibt so exakt stehen. */
+.fclip{position:absolute;inset:0;border-radius:24px;overflow:hidden;pointer-events:none;transition:inset var(--t),border-radius var(--t)}
+.fclip .flag{transition:background var(--t),top var(--t),right var(--t)}
+.down .card.on .fclip{inset:var(--g);border-radius:calc(24px + var(--g))}
+.down .card.on .fclip .flag{top:calc(var(--g) * -1);right:calc(var(--g) * -1)}
+.card.on .bg img{scale:1.05}
+.photo::before,.media::before{display:none}
+.photo{min-height:420px;justify-content:flex-end;padding:24px;color:#fff}
+.photo .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(0,0,0,.65))}
+.photo .kick{font-size:15px;font-weight:500;opacity:.9}
+.photo h4{font-size:28px;color:#fff}
+.nomedia{min-height:420px;padding:72px 24px 24px;gap:12px}
+.nomedia::before{border:1px solid #E3E7EC}
+.nomedia h4{font-size:28px}
+.meta{margin-top:auto;display:flex;gap:16px;font-size:14px;color:var(--soft)}
+.media{gap:8px}
+.mframe{position:relative;isolation:isolate;aspect-ratio:16/10;margin-bottom:12px}
+.media .kick{color:var(--brand);font-weight:500;font-size:16px}
+.media .meta{margin-top:8px}
+.row.wrap{display:grid;grid-template-columns:repeat(3,1fr);margin-top:20px}
+.v1 .card.on::before,.v1 .card.on .bg{outline-color:rgba(0,114,186,.25)}
+.v2 .card.on::before,.v2 .card.on .bg{outline-color:rgba(0,114,186,.16)}
+.v3 .card.on::before,.v3 .card.on .bg{outline-color:#C9DCEB}
+/* Band eingerückt: im Ruhezustand 3 px Abstand zur Kante, beim Hover bündig */
+.bandin .fclip .flag{top:var(--g);right:var(--g);border-radius:0 calc(24px - var(--g)) 0 0}
+.bandin .down .card.on .fclip .flag{top:0;right:0}
+/* Kombis, die oft gut funktionieren, sind unten im Text erwähnt */
+@media (max-width:640px){main,header{padding-left:16px;padding-right:16px}main{grid-template-columns:1fr}.row{flex-direction:column}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>Hover-Konzepte für Karten</h1>
+ <p>Runde 2 aus den Favoriten «Kontur»: Jede Karte wird um 3 px kleiner, bei Bildkarten der Bildrahmen. Das Bild darin zoomt leicht hinein. Das blaue Band bleibt stehen und wird von der Kartenkante sauber beschnitten. Inhalt und blaues Band bleiben stehen. Tempo wie auf myswitzerland.com: 0,5 s mit «ease», also zügiger Start und deutlich gebremster Schluss. Der Eckenradius wächst um 3 px mit, damit die Rundung gleich wirkt.</p></div>
+ <label class="toggle"><input type="checkbox" id="all"> Alle Hover-Zustände zeigen</label>
+</header>
+<main id="m"></main>
+<script>
+const ICO={
+ scales:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3.5 3.5 0 0 0 6 0L5 7zM19 7l-3 7a3.5 3.5 0 0 0 6 0l-3-7z"/></svg>',
+ brief:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/></svg>',
+ pin:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+ ru:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>',
+ r:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
+};
+const K=[
+ ['Nur Grösse','Nur die Fläche verändert sich, sonst nichts.'],
+ ['Dezenter Schatten','Dazu ein sehr weicher Schatten (6 % Deckkraft) vom Hintergrund ab.'],
+ ['Feiner blauer Rand','Ein 1-px-Rand in Swissmem-Blau (45 %) erscheint. Klar, aber ohne Fläche einzufärben.'],
+ ['Titel blau','Dazu wechselt der Titel zu Swissmem-Blau. Klassisches Link-Signal.'],
+ ['Pfeil erscheint','Unten rechts gleitet ein dunkler Pfeil → ein. Bei der Mitglieder-Card wird «Besuchen» dunkler.'],
+ ['Akzentstreifen links','Ein schmaler blauer Streifen wächst am linken Rand auf. Markant, passt zur Swissmem-Formensprache.'],
+ ['Anheben','Statt zu wachsen hebt sich die Karte 3 px an, mit weichem Schatten darunter.'],
+ ['Titel unterstreichen','Unter dem Titel läuft eine Linie von links nach rechts ein.'],
+ ['Verlauf aus der Ecke','Von der Ecke mit dem blauen Band breitet sich ein sehr zarter Blauschimmer aus.'],
+ ['Hof wie Eingabefeld','Ein hellblauer Hof (5 px) legt sich um die Karte, wie beim Eingabefeld unten.']
+];
+const offer=n=>`<a class="card offer" href="#"><span class="fclip"><span class="flag">Kostenlos für Mitglieder</span></span><span class="accent"></span>
+ <div class="pre">${ICO.scales}Beratung</div><h4><span class="ul">Arbeits- und Vertragsrecht</span></h4><p>Rund 700 Anfragen pro Woche – in allen Landessprachen.</p>
+ <div class="det"><div><b>Sprachen</b><span>DE, FR, IT</span></div><div><b>Antwort</b><span>in der Regel 1–2 Tage</span></div></div><span class="go">${ICO.r}</span></a>`;
+const member=n=>`<a class="card member" href="#"><span class="accent"></span><span class="logo">AT</span>
+ <div class="pre">${ICO.brief}Mitglied<span class="tag">ASM</span></div><h4><span class="ul">Axalp Technologies AG</span></h4>
+ <div class="mfoot"><span style="display:flex;gap:6px;align-items:center">${ICO.pin}4600 Olten</span><span class="visit">Besuchen${ICO.ru}</span></div></a>`;
+const m=document.getElementById('m');
+const photo=()=>`<a class="card photo" href="#"><span class="bg"><img src="img/berge.jpg" alt=""></span><span class="kick">Energiepolitik</span><h4>Führung in der Tech-Industrie</h4></a>`;
+const nomedia=()=>`<a class="card nomedia" href="#"><span class="pre">Ohne Bild</span><h4>Lorem ipsum dolor sit amet, consetetur sadipscing elitr.</h4><p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod.</p><div class="meta"><span>Mai 2026</span><span>Fachartikel</span></div></a>`;
+const media=()=>`<a class="card media" href="#"><span class="mframe"><span class="bg"><img src="img/publikum.jpg" alt=""></span></span><span class="kick">Erfahrungsaustausch</span><h4>Wissen teilen. Gemeinsam weiterkommen.</h4><p>Wie der Austausch in Netzwerken die Personalentwicklung voranbringt.</p><div class="meta"><span>Mai 2026</span><span>Fachartikel</span></div></a>`;
+const V=[
+ ['Kontur hell','1-px-Kontur in Swissmem-Blau mit 25 % Deckkraft. Etwas heller als vorher (45 %).'],
+ ['Kontur sehr hell','1-px-Kontur in Swissmem-Blau mit 16 % Deckkraft. Kaum sichtbar, aber gibt der Karte eine Kante.'],
+ ['Kontur Hellblau','1-px-Kontur in hellem Blaugrau (#C9DCEB), wie die bisherigen Kartenränder im Prototyp.'],
+ ['Kontur hell · Band eingerückt','Wie 1, aber das blaue Band sitzt schon im Ruhezustand 3 px von der Kante entfernt. Beim Hover schrumpft die Karte genau bis an das Band.','bandin']
+];
+V.forEach(([t,d,x],i)=>{const s=document.createElement('section'); s.className='v v'+(x?1:i+1)+(x?' '+x:'');
+ s.innerHTML=`<h2><span>${x?'1b':i+1}</span>${t}</h2><p class="d">${d}</p><div class="row down">${offer()}${member()}</div><div class="row down wrap">${photo()}${nomedia()}${media()}</div>`; m.append(s);});
+document.querySelectorAll('.card').forEach(c=>{c.addEventListener('mouseenter',()=>c.classList.add('on'));c.addEventListener('mouseleave',()=>{if(!all.checked)c.classList.remove('on')});c.addEventListener('click',e=>e.preventDefault())});
+const all=document.getElementById('all');
+all.onchange=()=>document.querySelectorAll('.card').forEach(c=>c.classList.toggle('on',all.checked));
+</script>
+</body>
+</html>
