@@ -2,7 +2,9 @@
 
 Klickbarer Prototyp des AI-Assistenten für swissmem.ch.
 
-- `assistent-v2.html` – aktueller Prototyp (Version 2)
+- `index.html` – Übersicht mit Links zu beiden Versionen
+- `assistent-v2.html` – Version 2 (aktueller Prototyp)
+- `ai-suche-v1.html` – Version 1 (erster Entwurf)
 - `swissmem-index.json` – Index aller deutschen Seiten von swissmem.ch (Stand 15.12.2026), Grundlage der Seitensuche
 - `swissmem-wissen.md` – recherchierte Fakten für die Antworten
 
