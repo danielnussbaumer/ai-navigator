@@ -239,7 +239,7 @@ section{padding-top:72px;scroll-margin-top:40px}
    – Nur die Fläche bzw. der Bildrahmen zieht sich zusammen
      (6 px, in kleinen Bildern 4 px). Schrift wird nicht skaliert.
    – Text und CTA schieben sich 4 px nach oben
-   – Top-Flagge wandert mit der Bildecke mit, «Exklusiv Member» und Datum bleiben stehen
+   – Banner (Top, Exklusiv Member) skalieren mit (97 %) und bleiben bündig in der Ecke, das Datum bleibt stehen
    – Btn Round Primary Grey: DS-Hover-Variante Neutral/100
    – Btn Primary: Primary/600                                   */
 .media{--in:6px;--r:24px}
@@ -250,8 +250,12 @@ section{padding-top:72px;scroll-margin-top:40px}
 .c-s .thumb,.sp-mS .media,.c-mob-s .thumb,.teaser.mS .media{--in:4px}
 .hv:hover .media img,.force .hv .media img{clip-path:inset(var(--in) round var(--r))}
 /* Top-Flagge bleibt bündig in der Ecke des kleiner werdenden Bildes */
-.flag-top{transition:transform .35s var(--ease)}
-.hv:hover .flag-top,.force .hv .flag-top{transform:translate(var(--in),calc(-1 * var(--in)))}
+.flag-top,.c-ang .member{transition:transform .35s var(--ease)}
+.flag-top{transform-origin:0 100%}
+.c-ang .member{transform-origin:100% 0}
+/* Banner skalieren mit der Fläche mit und bleiben bündig in der Ecke */
+.hv:hover .flag-top,.force .hv .flag-top{transform:translate(var(--in),calc(-1 * var(--in))) scale(.97)}
+.hv:hover .member,.force .hv .member{transform:translate(-6px,6px) scale(.97)}
 /* Flächen: Hintergrund/Rahmen liegen auf ::before und ziehen sich zusammen */
 .c-nm,.c-ang{position:relative;isolation:isolate;background:transparent;border:0}
 .c-nm::before,.c-ang::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:24px;transition:inset .35s var(--ease),background .25s,border-color .25s}
@@ -328,7 +332,7 @@ section{padding-top:72px;scroll-margin-top:40px}
   </div>
 
   <div class="rules">
-    <div class="rule"><b>Karte</b><span>Nur Fläche und Bildrahmen ziehen sich um <code>6 px</code> zusammen, in kleinen Bildern um <code>4 px</code>. Die Schrift bleibt gleich gross und schiebt sich mit dem CTA <code>4 px</code> nach oben. Die Top-Flagge bleibt bündig in der Bildecke, «Exklusiv Member» und Datum bleiben stehen.</span></div>
+    <div class="rule"><b>Karte</b><span>Nur Fläche und Bildrahmen ziehen sich um <code>6 px</code> zusammen, in kleinen Bildern um <code>4 px</code>. Die Schrift bleibt gleich gross und schiebt sich mit dem CTA <code>4 px</code> nach oben. Die Banner skalieren mit und bleiben bündig in der Ecke, das Datum bleibt stehen.</span></div>
     <div class="rule"><b>Buttons</b><span>Der runde Button wechselt auf die DS-Hover-Variante <code>Neutral/100</code>. Der Primary-Button wechselt auf <code>Primary/600</code>.</span></div>
     <div class="rule"><b>Flächen</b><span>Der Kartenrahmen wechselt von <code>Neutral/100</code> auf <code>Neutral/200</code>. Angebote werden <code>Neutral/100</code>, beim Pillar wird der Verlauf zu <code>Neutral/800 A80</code>.</span></div>
   </div>
@@ -482,7 +486,7 @@ section{padding-top:72px;scroll-margin-top:40px}
     <p class="sec-d">Eine grosse Karte (560) neben einer Liste kleiner Karten (579) mit Trennlinie Neutral/100. Jeweils in den Typen Standard, Video und Veranstaltung.</p>
     <div class="seg" role="tablist"><button class="on" data-t="def">Standard</button><button data-t="vid">Video</button><button data-t="ev">Veranstaltung</button></div>
     <div class="stage"><div class="spot-wrap" id="spot"></div></div>
-    <p class="hover-note"><b>Hover:</b> Fläche zieht sich zusammen · Text und CTA schieben sich nach oben · Top-Flagge bleibt bündig in der Bildecke · Button Neutral/50 → Neutral/100</p>
+    <p class="hover-note"><b>Hover:</b> Fläche zieht sich zusammen · Text und CTA schieben sich nach oben · Top-Flagge skaliert mit · Button Neutral/50 → Neutral/100</p>
   </section>
 
   <!-- ================= ANGEBOTE ================= -->
@@ -506,7 +510,7 @@ section{padding-top:72px;scroll-margin-top:40px}
         <div class="det"><div><b>Nächster Start</b><span>3.3.2027</span></div><i></i><div><b>Dauer</b><span>2 Semester</span></div><i></i><div><b>Ort</b><span>Winterthur</span></div></div>
       </a>
     </div>
-    <p class="hover-note"><b>Hover:</b> Fläche zieht sich zusammen · Text schiebt sich nach oben · Fläche Neutral/50 → Neutral/100</p>
+    <p class="hover-note"><b>Hover:</b> Fläche zieht sich zusammen · Banner skaliert mit · Text schiebt sich nach oben · Fläche Neutral/50 → Neutral/100</p>
   </section>
 
   <!-- ================= MOBIL ================= -->
@@ -644,9 +648,9 @@ const S=[
  ['.c-pil.L',{t:'Pillar L',src:'Cards Desktop – Swissmem · Type=Pillar, Size=L',lay:[['Grösse','600 × 358 · Radius 24'],['Verlauf','Schwarz 0 % → 60 % (oben → unten)'],['Inhalt','unten · padding 24 24 40 · gap 4']],typo:[['Pretitle',ty('Bold',17,140,-1,'White 80 %')],['Titel',ty('Bold',28,120,-2,'White')]],col:['w'],hov:HOV_IMG('24px')+'\n:hover .shade { /* Verlauf bis Neutral/800 A80 */ }'}],
  ['.c-pil.M',{t:'Pillar M – Normal',src:'Cards Desktop – Swissmem · Type=Pillar, Size=M',lay:[['Grösse','392 × 553 · Radius 24'],['Verlauf','Schwarz 0 % → 60 % (oben → unten)'],['Inhalt','unten · padding 24 24 40 · gap 4']],typo:[['Pretitle',ty('Bold',17,140,-1,'White 80 %')],['Titel',ty('Bold',34,120,-2,'White')]],col:['w'],hov:HOV_IMG('24px')+'\n:hover .shade { /* Verlauf bis Neutral/800 A80 */ }'}],
  ['.sp-L',{t:'Spotlight Large',src:'Cards Spotlight Desktop · Size=Large',lay:[['Breite','560 · gap 16'],['Bild','560 × 560 · Radius 24'],['Datum','M 80 × 80 · oben/rechts 24'],['Play','80 × 80 · Icon 40'],['Inhalt','gap 16 · Titelgruppe gap 4']],typo:[PRE17,['Titel',ty('Bold',34,120,-2,'Neutral/800')],META,RB],col:['p500','n800','n500','n50'],hov:HOV_IMG('24px')}],
- ['.sp-S',{t:'Spotlight Small',src:'Cards Spotlight Desktop · Size=Small',lay:[['Grösse','579 × 192 · gap 40'],['Unterkante','1 px Neutral/100 · padding-bottom 32'],['Bild','160 × 160 · Radius 24'],['Datum','S 64 × 64 · oben/rechts 12'],['Top-Flagge','80 × 32 · Primary/500 · unten links, wandert im Hover mit der Bildecke']],typo:[PRE17,['Titel',ty('Bold',24,120,-2,'Neutral/800')],['Meta',ty('Regular',14,130,0,'Neutral/500')+' · Abstand 24'],['Flagge',ty('Medium',14,130,0,'White')+' · «Top»'],RB],col:['p500','n800','n500','n100','n50'],hov:HOV_IMG('24px')+'\n:hover .flag-top { transform: translate(6px, -6px); }'}],
- ['.sp-mS',{t:'Spotlight Small mobil',src:'Cards Spotlight · Viewport=Mobile, Size=Small',lay:[['Breite','361 · gap 12'],['Unterkante','1 px Neutral/100 · padding-bottom 16'],['Bild','96 × 96 · Radius 16'],['Top-Flagge','80 × 24']],typo:[PRE17,['Titel',ty('Bold',21,120,-2,'Neutral/800')],META,RB],col:['p500','n800','n500','n100'],hov:HOV_IMG('16px','4px')+'\n:hover .flag-top { transform: translate(4px, -4px); }'}],
- ['.c-ang',{t:'Angebot · Bildung',src:'Cards Angebote · Type=Bildung',lay:[['Grösse','392 × 392 (mobil 361 × 361)'],['Fläche','Neutral/50 · Radius 24'],['Inhalt','padding 64 32 0 · gap 24 · Titel gap 8'],['Details','padding 0 32 32 · gap 20 · Trenner 1 × 16 Neutral/200'],['Flagge','Exklusiv Member 184 × 32 · oben rechts · bleibt stehen']],typo:[['Kategorie',ty('Bold',17,140,-1,'Primary/500')+' · Icon education 20'],['Tag',ty('Regular',12,130,0,'Neutral/800')+' · Neutral/200 · Radius 4 · padding 0 8'],['Titel',ty('Bold',24,120,-2,'Neutral/800')],['Text',ty('Regular',17,140,-1,'Neutral/800')],['Details','Label Medium 14/130 Neutral/800 · Wert Regular 14/130 Neutral/500'],['Flagge',ty('Medium',14,130,0,'White')+' · Logo 14']],col:['n50','n100','n200','p500','n800','n500'],hov:HOV_SURF('Neutral/50 → Neutral/100').replace('.ct','.in, .det')}],
+ ['.sp-S',{t:'Spotlight Small',src:'Cards Spotlight Desktop · Size=Small',lay:[['Grösse','579 × 192 · gap 40'],['Unterkante','1 px Neutral/100 · padding-bottom 32'],['Bild','160 × 160 · Radius 24'],['Datum','S 64 × 64 · oben/rechts 12'],['Top-Flagge','80 × 32 · Primary/500 · unten links, skaliert im Hover mit (97 %)']],typo:[PRE17,['Titel',ty('Bold',24,120,-2,'Neutral/800')],['Meta',ty('Regular',14,130,0,'Neutral/500')+' · Abstand 24'],['Flagge',ty('Medium',14,130,0,'White')+' · «Top»'],RB],col:['p500','n800','n500','n100','n50'],hov:HOV_IMG('24px')+'\n:hover .flag-top { transform: translate(6px, -6px) scale(.97); transform-origin: 0 100%; }'}],
+ ['.sp-mS',{t:'Spotlight Small mobil',src:'Cards Spotlight · Viewport=Mobile, Size=Small',lay:[['Breite','361 · gap 12'],['Unterkante','1 px Neutral/100 · padding-bottom 16'],['Bild','96 × 96 · Radius 16'],['Top-Flagge','80 × 24']],typo:[PRE17,['Titel',ty('Bold',21,120,-2,'Neutral/800')],META,RB],col:['p500','n800','n500','n100'],hov:HOV_IMG('16px','4px')+'\n:hover .flag-top { transform: translate(4px, -4px) scale(.97); transform-origin: 0 100%; }'}],
+ ['.c-ang',{t:'Angebot · Bildung',src:'Cards Angebote · Type=Bildung',lay:[['Grösse','392 × 392 (mobil 361 × 361)'],['Fläche','Neutral/50 · Radius 24'],['Inhalt','padding 64 32 0 · gap 24 · Titel gap 8'],['Details','padding 0 32 32 · gap 20 · Trenner 1 × 16 Neutral/200'],['Flagge','Exklusiv Member 184 × 32 · oben rechts · skaliert im Hover mit (97 %)']],typo:[['Kategorie',ty('Bold',17,140,-1,'Primary/500')+' · Icon education 20'],['Tag',ty('Regular',12,130,0,'Neutral/800')+' · Neutral/200 · Radius 4 · padding 0 8'],['Titel',ty('Bold',24,120,-2,'Neutral/800')],['Text',ty('Regular',17,140,-1,'Neutral/800')],['Details','Label Medium 14/130 Neutral/800 · Wert Regular 14/130 Neutral/500'],['Flagge',ty('Medium',14,130,0,'White')+' · Logo 14']],col:['n50','n100','n200','p500','n800','n500'],hov:HOV_SURF('Neutral/50 → Neutral/100')+'\n:hover .member { transform: translate(-6px, 6px) scale(.97); transform-origin: 100% 0; }'}],
  ['.c-mob-b',{t:'Card Border M mobil',src:'Cards Mobile – Swissmem · Type=Border, Size=M',lay:[['Breite','340'],['Bild','340 × 194 · Radius 24'],['Datum','S 64 × 64 · oben/rechts 12'],['Play','48 × 48 · Icon 24'],['Inhalt','padding-top 16 · gap 16']],typo:[PRE17,['Titel',ty('Bold',21,120,-2,'Neutral/800')],['Text',ty('Regular',17,140,-1,'Neutral/800')],META,RB],col:['p500','n800','n500','n50'],hov:HOV_IMG('24px')}],
  ['.c-mob-s',{t:'Card Border S mobil',src:'Cards Mobile – Swissmem · Type=Border, Size=S',lay:[['Grösse','320 × 138 · gap 12'],['Bild','96 × 96 · Radius 12'],['Play','40 × 40 · Icon 24']],typo:[PRE17,['Titel',ty('Bold',16,120,-2,'Neutral/800')],META,RB],col:['p500','n800','n500','n50'],hov:HOV_IMG('12px','4px')}],
  ['.c-mob-nm',{t:'No-Media S mobil',src:'Cards Mobile – Swissmem · Type=No-Media, Size=S',lay:[['Grösse','340 × 102 · gap 12']],typo:[PRE17,['Titel',ty('Bold',16,120,-2,'Neutral/800')],META,RB],col:['p500','n800','n500','n50'],hov:':hover > * { transform: translateY(-4px); }\n:hover .rbtn { background: #EFF2F5; }'}],
