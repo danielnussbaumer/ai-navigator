@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teaser-Cards · Übersicht Designsystem Swissmem</title>
+<style>
+@font-face{font-family:"Meta Pro";src:url(fonts/FFMetaProRegular.TTF);font-weight:400}
+@font-face{font-family:"Meta Pro";src:url(fonts/FFMetaProMedium.TTF);font-weight:500}
+@font-face{font-family:"Meta Pro";src:url(fonts/FFMetaProBold.TTF);font-weight:700}
+
+/* Tokens aus dem Designsystem (Collection «Marke») */
+:root{
+  --primary-500:#0072BA; --primary-600:#0068AA;
+  --n-50:#F7F8FA; --n-100:#EFF2F5; --n-200:#DFE3E9; --n-300:#B7BCC5;
+  --n-500:#60636C; --n-700:#272A31; --n-800:#121317;
+  --n-default:rgba(140,144,154,.2);
+  --white:#FFFFFF;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Meta Pro",system-ui,sans-serif;color:var(--n-800);background:var(--white);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+img{display:block}
+
+/* Typografie (Meta Pro, Werte 1:1 aus Figma) */
+.pre{font-weight:700;font-size:17px;line-height:1.4;letter-spacing:-.01em;color:var(--primary-500)}
+.pre-21{font-weight:700;font-size:21px;line-height:1.4;letter-spacing:-.02em;color:var(--primary-500)}
+.pre-19{font-weight:700;font-size:19px;line-height:1.4;letter-spacing:-.02em;color:var(--primary-500)}
+.pre-14{font-weight:700;font-size:14px;line-height:1.3;color:var(--primary-500)}
+.h34{font-weight:700;font-size:34px;line-height:1.2;letter-spacing:-.02em}
+.h28{font-weight:700;font-size:28px;line-height:1.2;letter-spacing:-.02em}
+.h24{font-weight:700;font-size:24px;line-height:1.2;letter-spacing:-.02em}
+.h21{font-weight:700;font-size:21px;line-height:1.2;letter-spacing:-.02em}
+.h16{font-weight:700;font-size:16px;line-height:1.2;letter-spacing:-.02em}
+.b21{font-size:21px;line-height:1.4;letter-spacing:-.02em;color:var(--n-700)}
+.b19{font-size:19px;line-height:1.4;letter-spacing:-.02em;color:var(--n-700)}
+.b17{font-size:17px;line-height:1.4;letter-spacing:-.01em}
+.b17g{font-size:17px;line-height:1.4;letter-spacing:-.01em;color:var(--n-700)}
+.m14{font-size:14px;line-height:1.3;color:var(--n-500)}
+h3,p{font:inherit}
+
+/* ---------- Seite ---------- */
+.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--n-100)}
+.top-in{max-width:1320px;margin:0 auto;padding:16px 40px;display:flex;align-items:center;gap:32px}
+.top-in strong{font-size:17px;font-weight:700;white-space:nowrap}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav a{font-size:15px;font-weight:500;padding:6px 12px;border-radius:999px;color:var(--n-500);transition:background .2s,color .2s}
+.nav a:hover{background:var(--n-50);color:var(--n-800)}
+.toggle{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;color:var(--n-500);cursor:pointer;user-select:none;white-space:nowrap}
+.toggle input{appearance:none;width:40px;height:24px;border-radius:999px;background:var(--n-200);position:relative;cursor:pointer;transition:background .2s}
+.toggle input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s var(--ease)}
+.toggle input:checked{background:var(--primary-500)}
+.toggle input:checked::after{transform:translateX(16px)}
+
+main{max-width:1320px;margin:0 auto;padding:0 40px 120px}
+.intro{padding:72px 0 40px;max-width:820px}
+.intro .pre{margin-bottom:8px}
+.intro h1{font-weight:700;font-size:48px;line-height:1.1;letter-spacing:-.02em;margin-bottom:16px}
+.intro p{font-size:19px;line-height:1.4;letter-spacing:-.02em;color:var(--n-700)}
+
+.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:8px 0 24px}
+.rule{background:var(--n-50);border-radius:16px;padding:20px 24px}
+.rule b{display:block;font-size:17px;margin-bottom:4px}
+.rule span{font-size:15px;line-height:1.4;color:var(--n-500)}
+.rule code{font-family:inherit;font-weight:500;color:var(--n-800)}
+
+section{padding-top:72px;scroll-margin-top:40px}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:24px;padding-bottom:16px;border-bottom:1px solid var(--n-200);margin-bottom:40px}
+.sec-h h2{font-weight:700;font-size:34px;line-height:1.2;letter-spacing:-.02em}
+.sec-h span{font-size:14px;color:var(--n-500);white-space:nowrap}
+.sec-d{font-size:17px;line-height:1.4;color:var(--n-700);max-width:760px;margin:-24px 0 40px}
+
+.spec{margin-bottom:56px}
+.spec-l{display:flex;gap:12px;align-items:baseline;margin-bottom:16px}
+.spec-l b{font-size:17px;font-weight:700}
+.spec-l span{font-size:14px;color:var(--n-500)}
+.hover-note{margin-top:16px;font-size:14px;line-height:1.4;color:var(--n-500);max-width:560px}
+.hover-note b{font-weight:500;color:var(--n-800)}
+.stage{overflow-x:auto;padding:4px}
+
+.grid3{display:grid;grid-template-columns:repeat(3,392px);gap:40px 32px;align-items:start}
+.grid3 .col-h{font-size:14px;font-weight:500;color:var(--n-500)}
+.row-l{grid-column:1/-1;font-size:17px;font-weight:700;margin-top:24px}
+.row-l:first-child{margin-top:0}
+
+/* ---------- Gemeinsame Bausteine ---------- */
+.media{position:relative;overflow:hidden}
+.media img{width:100%;height:100%;object-fit:cover;transition:transform .5s var(--ease)}
+
+/* Btn – Swissmem (Primary) */
+.btn{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 20px;border-radius:999px;background:var(--primary-500);color:#fff;font-weight:500;font-size:17px;line-height:1.4;letter-spacing:-.01em;transition:background .2s}
+.btn.s{height:40px;padding:0 16px}
+/* Btn Round – Swissmem (Primary Grey, XS) */
+.rbtn{flex:none;width:24px;height:24px;border-radius:50%;background:var(--n-50);display:grid;place-items:center;transition:background .2s}
+.rbtn svg{width:14px;height:14px;transition:transform .25s var(--ease)}
+/* Play (Btn Round Primary) */
+.play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:var(--primary-500);display:grid;place-items:center;z-index:2}
+.play.l{width:80px;height:80px}.play.l svg{width:40px;height:40px}
+.play.m{width:48px;height:48px}.play.m svg{width:24px;height:24px}
+.play.s{width:40px;height:40px}.play.s svg{width:24px;height:24px}
+
+/* Card / Date Atoms – Swissmem */
+.date{position:absolute;z-index:2;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--n-800)}
+.date .ab{align-self:center}
+.date .dn{display:flex;flex-direction:column;align-items:flex-start}
+.date.M{width:80px;height:80px;border-radius:16px;gap:6px}
+.date.M .ab{font-size:14px;line-height:1.3}.date.M .d{font-size:34px;line-height:1.2;letter-spacing:-.02em}.date.M .mo{font-size:19px;line-height:1.4;letter-spacing:-.02em;margin-top:-6px}
+.date.S{width:64px;height:64px;border-radius:16px;gap:4px}
+.date.S .ab{font-size:12px;line-height:1.3}.date.S .d{font-size:28px;line-height:1.2;letter-spacing:-.02em}.date.S .mo{font-size:17px;line-height:1.4;letter-spacing:-.01em;margin-top:-6px}
+.date.XS{width:48px;height:48px;border-radius:12px;gap:3px}
+.date.XS .ab{font-size:12px;line-height:1.3}.date.XS .d{font-size:21px;line-height:1.2;letter-spacing:-.02em}.date.XS .mo{font-size:14px;line-height:1.4;letter-spacing:-.01em;margin-top:-4px}
+
+/* Card / Details Atoms */
+.meta{display:flex;align-items:center;gap:16px}
+.meta svg{width:16px;height:16px}
+.foot{display:flex;align-items:center;justify-content:space-between;min-height:24px}
+
+/* Flags */
+.flag-top{position:absolute;left:0;bottom:0;width:80px;height:32px;z-index:2}
+.flag-top svg{position:absolute;left:0;top:0;width:80px;height:32px}
+.flag-top span{position:absolute;left:23px;top:7px;font-weight:500;font-size:14px;line-height:1.3;color:#fff}
+.flag-top.s{height:24px}.flag-top.s svg{height:24px;width:80px}.flag-top.s span{top:3px}
+
+/* ---------- Teaser – Swissmem ---------- */
+.teaser{display:block;background:#fff;border-bottom:1px solid var(--n-100)}
+.teaser .row{display:flex;gap:112px;align-items:flex-start}
+.teaser.right .row{flex-direction:row-reverse;justify-content:flex-end}
+.teaser.L{width:1016px;padding-bottom:96px}
+.teaser.L .media{width:408px;height:408px;border-radius:28px;flex:none}
+.teaser.L .body{width:496px;padding-top:40px;display:flex;flex-direction:column;gap:24px}
+.teaser.L .pre-21{padding-bottom:8px}.teaser.L .h34{padding-bottom:16px}
+.teaser.S{width:808px;padding:96px 0}
+.teaser.S .media{width:288px;height:288px;border-radius:24px;flex:none}
+.teaser.S .body{width:408px;padding-top:24px;display:flex;flex-direction:column;gap:16px}
+.teaser.S .pre-21{padding-bottom:8px}.teaser.S .h28{padding-bottom:16px}
+.teaser.colpos{width:780px;padding:80px 0;border-bottom:0}
+.teaser.colpos .row{gap:64px}
+.teaser.colpos .body{width:428px}
+.teaser.colpos .b19{color:var(--n-800)}
+.teaser .btn{align-self:flex-start}
+
+/* Teaser mobil */
+.teaser.mL{width:393px;padding:0 16px 48px;display:flex;flex-direction:column;gap:16px}
+.teaser.mL .media{width:230px;height:230px;border-radius:16px}
+.teaser.mL .body{padding:0 8px;display:flex;flex-direction:column;gap:16px}
+.teaser.mL .pre-19{padding-bottom:4px}.teaser.mL .h28{padding-bottom:16px}
+.teaser.mL .btn{align-self:flex-start}
+.teaser.mS{width:393px;padding:0 16px 48px}
+.teaser.mS .row{gap:20px}
+.teaser.mS .media{width:100px;height:100px;border-radius:12px;flex:none}
+.teaser.mS .body{display:flex;flex-direction:column;gap:12px}
+.teaser.mS .tx{display:flex;flex-direction:column;gap:4px}
+.teaser.mS .btn{align-self:flex-start}
+
+/* ---------- Cards – Swissmem ---------- */
+.card{display:block;position:relative}
+.card .tc{display:flex;flex-direction:column;gap:4px}
+/* Default M / L */
+.c-def .media{border-radius:24px}
+.c-def.M{width:392px}.c-def.M .media{height:245px}
+.c-def.L{width:600px}.c-def.L .media{height:300px}
+.c-def .date.M{top:16px;right:16px}
+.c-def .ct{padding-top:16px;display:flex;flex-direction:column;gap:16px}
+.c-def .tx{padding-right:24px;display:flex;flex-direction:column;gap:8px}
+/* Compact S (Default / Pillar / No-Media) */
+.c-s{width:392px;display:flex;gap:12px}
+.c-s .ct{flex:1;display:flex;flex-direction:column;gap:12px;justify-content:center}
+.c-s .thumb{width:96px;height:96px;border-radius:16px;flex:none}
+.c-s .date.XS{top:6px;right:6px;border-radius:10px}
+.c-s.pill{height:96px}
+.c-s.pill .ct{justify-content:flex-start}
+/* No-Media M / L */
+.c-nm{background:#fff;border:1.5px solid var(--n-100);border-radius:24px;padding:64px 24px 24px;display:flex;flex-direction:column;justify-content:space-between;gap:16px;transition:border-color .25s}
+.c-nm.M{width:392px;min-height:459px}.c-nm.L{width:600px;min-height:358px}
+.c-nm .post{display:flex;flex-direction:column;gap:16px}
+.c-nm .tc{gap:8px}
+/* Pillar M / L */
+.c-pil{border-radius:24px;overflow:hidden;color:#fff}
+.c-pil.M{width:392px;height:553px}.c-pil.L{width:600px;height:358px}
+.c-pil .media{position:absolute;inset:0}
+.c-pil .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.6) 100%);transition:opacity .35s}
+.c-pil .shade.h{background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(18,19,23,.8) 100%);opacity:0}
+.c-pil .ct{position:absolute;left:0;right:0;bottom:0;padding:24px 24px 40px}
+.c-pil .pre{color:rgba(255,255,255,.8)}
+
+/* ---------- Cards Spotlight ---------- */
+.spot-wrap{display:flex;gap:40px;align-items:flex-start}
+.sp-L{width:560px;display:flex;flex-direction:column;gap:16px}
+.sp-L .media{height:560px;border-radius:24px}
+.sp-L .date.M{top:24px;right:24px}
+.sp-L .ct{display:flex;flex-direction:column;gap:16px}
+.sp-list{display:flex;flex-direction:column;gap:32px}
+.sp-S{width:579px;display:flex;gap:40px;padding-bottom:32px;border-bottom:1px solid var(--n-100)}
+.sp-S .ct{flex:1;display:flex;flex-direction:column;gap:16px}
+.sp-S .foot .meta{gap:24px}
+.sp-S .media{width:160px;height:160px;border-radius:24px;flex:none}
+.sp-S .date.S{top:12px;right:12px}
+.sp-mS{width:361px;display:flex;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--n-100)}
+.sp-mS .ct{flex:1;display:flex;flex-direction:column;gap:12px}
+.sp-mS .media{width:96px;height:96px;border-radius:16px;flex:none}
+.seg{display:inline-flex;background:var(--n-50);border-radius:999px;padding:4px;gap:2px;margin-bottom:16px}
+.seg button{font:inherit;font-size:14px;font-weight:500;border:0;background:transparent;color:var(--n-500);padding:6px 14px;border-radius:999px;cursor:pointer}
+.seg button.on{background:#fff;color:var(--n-800);box-shadow:0 1px 2px rgba(18,19,23,.1)}
+
+/* ---------- Cards Angebote ---------- */
+.c-ang{width:392px;min-height:392px;background:var(--n-50);border-radius:24px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;transition:background .25s}
+.c-ang.mob{width:361px;min-height:361px}
+.c-ang .in{padding:64px 32px 0;display:flex;flex-direction:column;gap:24px}
+.c-ang .kat{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.c-ang .kat .k{display:flex;align-items:center;gap:8px}
+.c-ang .tag{font-size:12px;line-height:1.3;background:var(--n-200);border-radius:4px;padding:3px 8px}
+.c-ang .tt{display:flex;flex-direction:column;gap:8px}
+.c-ang .det{padding:0 32px 32px;display:flex;align-items:center;gap:20px}
+.c-ang .det div{display:flex;flex-direction:column;font-size:14px;line-height:1.3}
+.c-ang .det b{font-weight:500}
+.c-ang .det span{color:var(--n-500)}
+.c-ang .det i{width:1px;height:16px;background:var(--n-200)}
+.c-ang .member{position:absolute;top:0;right:0;width:184px;height:32px}
+.c-ang .member svg.f{position:absolute;left:0;top:0;width:184px;height:32px}
+.c-ang .member span{position:absolute;left:32px;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:4px;color:#fff;font-weight:500;font-size:14px;line-height:1.3}
+.c-ang .member span svg{width:14px;height:14px}
+
+/* ---------- Mobil ---------- */
+.mob-grid{display:grid;grid-template-columns:repeat(3,393px);gap:48px 24px;align-items:start}
+.phone{width:393px;background:#fff;border:1px solid var(--n-100);border-radius:24px;padding:24px 0;overflow:hidden}
+.phone.pad{padding:24px 16px}
+.c-mob-b{width:340px}
+.c-mob-b .media{height:194px;border-radius:24px}
+.c-mob-b .date.S{top:12px;right:12px}
+.c-mob-b .ct{padding-top:16px;display:flex;flex-direction:column;gap:16px}
+.c-mob-b .tx{display:flex;flex-direction:column;gap:8px}
+.c-mob-s{width:320px;display:flex;gap:12px}
+.c-mob-s .ct{flex:1;display:flex;flex-direction:column;gap:12px}
+.c-mob-s .thumb{width:96px;height:96px;border-radius:12px;flex:none}
+.c-mob-nm{width:340px;display:flex;flex-direction:column;gap:12px}
+
+/* ================= Hover-Zustände =================
+   – Nur die Fläche bzw. der Bildrahmen zieht sich zusammen
+     (6 px, in kleinen Bildern 4 px). Schrift wird nicht skaliert.
+   – Text und CTA schieben sich 4 px nach oben
+   – Top-Flagge wandert mit der Bildecke mit, «Exklusiv Member» und Datum bleiben stehen
+   – Btn Round Primary Grey: DS-Hover-Variante Neutral/100
+   – Btn Primary: Primary/600                                   */
+.media{--in:6px;--r:24px}
+.media img{clip-path:inset(0 round var(--r));transition:clip-path .35s var(--ease)}
+.teaser.L .media{--r:28px}
+.c-s .thumb,.sp-mS .media,.teaser.mL .media{--r:16px}
+.teaser.mS .media,.c-mob-s .thumb{--r:12px}
+.c-s .thumb,.sp-mS .media,.c-mob-s .thumb,.teaser.mS .media{--in:4px}
+.hv:hover .media img,.force .hv .media img{clip-path:inset(var(--in) round var(--r))}
+/* Top-Flagge bleibt bündig in der Ecke des kleiner werdenden Bildes */
+.flag-top{transition:transform .35s var(--ease)}
+.hv:hover .flag-top,.force .hv .flag-top{transform:translate(var(--in),calc(-1 * var(--in)))}
+/* Flächen: Hintergrund/Rahmen liegen auf ::before und ziehen sich zusammen */
+.c-nm,.c-ang{position:relative;isolation:isolate;background:transparent;border:0}
+.c-nm::before,.c-ang::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:24px;transition:inset .35s var(--ease),background .25s,border-color .25s}
+.c-nm::before{background:#fff;border:1.5px solid var(--n-100)}
+.c-ang::before{background:var(--n-50)}
+.c-ang{overflow:visible}
+.c-ang .member{border-top-right-radius:24px;overflow:hidden}
+.hv.c-nm:hover::before,.force .hv.c-nm::before,.hv.c-ang:hover::before,.force .hv.c-ang::before{inset:6px}
+.c-nm:hover::before,.force .c-nm::before{border-color:var(--n-200)}
+.c-ang:hover::before,.force .c-ang::before{background:var(--n-100)}
+/* Pillar: Bild und Verlauf ziehen sich zusammen */
+.c-pil{overflow:visible;border-radius:0}
+.c-pil .shade{--in:6px;clip-path:inset(0 round 24px);transition:clip-path .35s var(--ease),opacity .35s}
+.hv.c-pil:hover .shade,.force .hv.c-pil .shade{clip-path:inset(6px round 24px)}
+.c-pil:hover .shade.h,.force .c-pil .shade.h{opacity:1}
+/* Text und CTA schieben sich nach oben, ohne Skalierung */
+.hv :is(.ct,.body,.in,.det),.c-nm>:is(.post,.foot),.c-mob-nm>*{transition:transform .35s var(--ease)}
+.hv:hover :is(.ct,.body,.in,.det),.force .hv :is(.ct,.body,.in,.det),
+.c-nm.hv:hover>:is(.post,.foot),.force .c-nm.hv>:is(.post,.foot),
+.c-mob-nm.hv:hover>*,.force .c-mob-nm.hv>*{transform:translateY(-4px)}
+.hv:hover .rbtn,.force .hv .rbtn{background:var(--n-100)}
+.hv:hover .btn,.force .hv .btn{background:var(--primary-600)}
+/* Hover nur im sichtbaren Bereich der Karte: Aussenabstände, Lücken
+   und Polster des Links lösen keinen Hover aus */
+.hv:not(.c-nm):not(.c-ang):not(.c-pil),.hv .row{pointer-events:none}
+.hv :is(.media,.ct,.body,.tc,.foot){pointer-events:auto}
+.hv:focus-visible{outline:2px solid var(--primary-500);outline-offset:6px;border-radius:24px}
+
+@media (max-width:900px){.rules{grid-template-columns:1fr}.top-in{flex-wrap:wrap;padding:12px 20px}main{padding:0 20px 80px}.toggle{margin-left:0}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="arrow" viewBox="0 0 15 15"><path d="M10.7998 9.89996L10.7998 4.49997C10.7998 4.00292 10.3968 3.59998 9.89979 3.59998L4.49979 3.59998" stroke-width=".9" stroke-linecap="round" stroke="#121317" fill="none"/><path d="M10.5001 3.90005L3.6001 10.8" stroke-width=".9" stroke-linecap="round" stroke-linejoin="bevel" stroke="#121317"/></symbol>
+  <symbol id="play" viewBox="0 0 40 40"><path d="M14.7522 7.66733C12.2525 6.26398 9.1665 8.07056 9.1665 10.9373V29.0629C9.1665 31.9296 12.2525 33.7362 14.7523 32.3328L30.8954 23.2699C33.4477 21.837 33.4477 18.1629 30.8954 16.73L14.7522 7.66733Z" fill="#fff"/></symbol>
+  <symbol id="audio" viewBox="0 0 16 16" fill="none" stroke="#60636C"><path d="M13.6665 7.13996L13.6665 9.33337M2.33317 9.33338L2.33317 7.13996C2.33317 4.11717 4.87022 1.66671 7.99984 1.66671C8.70387 1.66671 9.37792 1.79072 9.99984 2.01735" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.6665 3.59999C13.5381 3.59999 12.6667 2.72842 12.6667 1.59998C12.6667 2.72842 11.7949 3.60008 10.6665 3.60008C11.7949 3.60008 12.6664 4.47153 12.6664 5.59998C12.6664 4.47153 13.5381 3.59999 14.6665 3.59999Z" stroke-linejoin="round"/><path d="M3.3335 13.6667H4.3335C4.88578 13.6667 5.3335 13.219 5.3335 12.6667V9C5.3335 8.44772 4.88578 8 4.3335 8H3.3335C2.78121 8 2.3335 8.44771 2.3335 9V12.6667C2.3335 13.219 2.78121 13.6667 3.3335 13.6667Z" stroke-linejoin="round"/><path d="M11.6665 13.6667H12.6665C13.2188 13.6667 13.6665 13.219 13.6665 12.6667V9C13.6665 8.44772 13.2188 8 12.6665 8H11.6665C11.1142 8 10.6665 8.44771 10.6665 9V12.6667C10.6665 13.219 11.1142 13.6667 11.6665 13.6667Z" stroke-linejoin="round"/></symbol>
+  <symbol id="edu" viewBox="0 0 20 20" fill="none" stroke="#0072BA"><path d="M18.7715 7.79978L10.5489 11.8155C10.2027 11.9845 9.79794 11.9845 9.45178 11.8155L1.22919 7.79978C1.11464 7.74383 1.04199 7.6275 1.04199 7.50002C1.04199 7.37254 1.11464 7.25621 1.22919 7.20026L9.45178 3.18458C9.79794 3.01553 10.2027 3.01553 10.5489 3.18458L18.7715 7.20026C18.886 7.25621 18.9587 7.37254 18.9587 7.50002C18.9587 7.6275 18.886 7.74383 18.7715 7.79978Z" stroke-width="1.25"/><path d="M3.75 9.27081V13.0804C3.75 14.8309 6.54822 16.25 10 16.25C10.5772 16.25 11.1361 16.2103 11.6667 16.136" stroke-width="1.25" stroke-linecap="round"/><path d="M14.7913 14.4791V9.47915L10.5205 7.39581" stroke-width="1.2" stroke-linecap="round"/></symbol>
+  <symbol id="logo" viewBox="0 0 15 15" fill="#fff"><path d="M9.82384 2.62826C10.1241 1.7649 10.5959 1.00833 11.1872 0.383463L10.782 0C10.1387 0.679879 9.62354 1.50279 9.29508 2.4451C8.44176 4.91933 9.09931 7.55374 10.782 9.33418L11.1872 8.94812C9.64263 7.31557 9.03718 4.90056 9.82384 2.62826Z"/><path d="M8.73235 10.8427C10.4341 11.4352 11.6541 12.7953 12.1308 14.4L13.475 14.002C12.8695 11.9792 11.3347 10.2673 9.18992 9.52371C7.91721 9.08426 6.60631 9.04187 5.3912 9.33408L5.71512 10.6964C6.68268 10.4631 7.72175 10.4955 8.73235 10.8427Z"/><path d="M8.07747 4.68824C8.05091 4.77669 8.02427 4.86536 7.99351 4.95347C6.84021 8.28103 3.35571 10.1372 0 9.33175L0.229107 8.38134C3.09845 9.06931 6.08234 7.47948 7.06899 4.63181C7.08001 4.59407 7.09216 4.55625 7.10439 4.5182C7.11836 4.4747 7.13244 4.43089 7.14504 4.38653L8.08412 4.66612C8.0819 4.67349 8.07969 4.68086 8.07747 4.68824Z"/></symbol>
+  <symbol id="flagtop" viewBox="0 0 80 32"><path d="M63.2 9.6L80 32H24C10.7452 32 0 21.2548 0 8V0H44C51.5542 0 58.6675 3.55666 63.2 9.6Z" fill="#0072BA"/></symbol>
+  <symbol id="flagmember" viewBox="0 0 184 32"><path d="M19.2035 25.5047L0 -0.5H159.5C172.755 -0.5 183.5 10.2452 183.5 23.5V32H32.0744C26.9964 32 22.22 29.5896 19.2035 25.5047Z" fill="#0072BA"/></symbol>
+</svg>
+
+<header class="top"><div class="top-in">
+  <strong>Teaser-Cards</strong>
+  <nav class="nav">
+    <a href="#teaser">Teaser</a><a href="#cards">Cards</a><a href="#spotlight">Spotlight</a><a href="#angebote">Angebote</a><a href="#mobil">Mobil</a>
+  </nav>
+  <label class="toggle"><input type="checkbox" id="force"> Hover-Zustand überall zeigen</label>
+</div></header>
+
+<main>
+  <div class="intro">
+    <p class="pre">Designsystem Swissmem</p>
+    <h1>Übersicht der bestehenden Teaser-Cards</h1>
+    <p>Alle Teaser und Cards aus der Figma-Bibliothek, in Meta Pro und mit den Farb-Tokens der Collection «Marke». Masse, Schriftgrade und Abstände stammen aus den Komponenten. Bewegen Sie die Maus über eine Karte oder schalten Sie oben alle Hover-Zustände ein.</p>
+  </div>
+
+  <div class="rules">
+    <div class="rule"><b>Karte</b><span>Nur Fläche und Bildrahmen ziehen sich um <code>6 px</code> zusammen, in kleinen Bildern um <code>4 px</code>. Die Schrift bleibt gleich gross und schiebt sich mit dem CTA <code>4 px</code> nach oben. Die Top-Flagge bleibt bündig in der Bildecke, «Exklusiv Member» und Datum bleiben stehen.</span></div>
+    <div class="rule"><b>Buttons</b><span>Der runde Button wechselt auf die DS-Hover-Variante <code>Neutral/100</code>. Der Primary-Button wechselt auf <code>Primary/600</code>.</span></div>
+    <div class="rule"><b>Flächen</b><span>Der Kartenrahmen wechselt von <code>Neutral/100</code> auf <code>Neutral/200</code>. Angebote werden <code>Neutral/100</code>, beim Pillar wird der Verlauf zu <code>Neutral/800 A80</code>.</span></div>
+  </div>
+
+  <!-- ================= TEASER ================= -->
+  <section id="teaser">
+    <div class="sec-h"><h2>Teaser</h2><span>Figma: Teaser – Swissmem</span></div>
+
+    <div class="spec">
+      <div class="spec-l"><b>Desktop – Large – Image left</b><span>Bild 408 × 408, Radius 28 · Titel 34/120 · Inhalt 1016</span></div>
+      <div class="stage">
+        <a href="#" class="teaser L hv"><div class="row">
+          <div class="media"><img src="img/fabrikhalle.jpg" alt=""></div>
+          <div class="body">
+            <div><p class="pre-21">Mitgliedschaft</p><h3 class="h34">Gemeinsam stark für die Schweizer Tech-Industrie</h3><p class="b21">Swissmem setzt sich für gute Rahmenbedingungen, Innovation und Fachkräfte in der Branche ein.</p></div>
+            <span class="btn">Mehr erfahren</span>
+          </div>
+        </div></a>
+      </div>
+      <p class="hover-note"><b>Hover:</b> Bildrahmen zieht sich zusammen · Text und CTA schieben sich nach oben · Button Primary/500 → Primary/600</p>
+    </div>
+
+    <div class="spec">
+      <div class="spec-l"><b>Desktop – Large – Image right</b><span>gleiche Masse, Bild rechts</span></div>
+      <div class="stage">
+        <a href="#" class="teaser L right hv"><div class="row">
+          <div class="media"><img src="img/schweissen.jpg" alt=""></div>
+          <div class="body">
+            <div><p class="pre-21">Berufsbildung</p><h3 class="h34">Fachkräfte von morgen in der eigenen Firma ausbilden</h3><p class="b21">Lehrberufe, Weiterbildung und Angebote für Ausbildungsbetriebe auf einen Blick.</p></div>
+            <span class="btn">Mehr erfahren</span>
+          </div>
+        </div></a>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-l"><b>Desktop – Small – Image left / right</b><span>Bild 288 × 288, Radius 24 · Titel 28/120 · Inhalt 808</span></div>
+      <div class="stage">
+        <a href="#" class="teaser S hv"><div class="row">
+          <div class="media"><img src="img/glasarchitektur.jpg" alt=""></div>
+          <div class="body">
+            <div><p class="pre-21">Innovation</p><h3 class="h28">Forschung und Industrie besser vernetzen</h3><p class="b19">Wie Firmen von Hochschulen und Förderprogrammen profitieren.</p></div>
+            <span class="btn">Mehr erfahren</span>
+          </div>
+        </div></a>
+        <a href="#" class="teaser S right hv"><div class="row">
+          <div class="media"><img src="img/stadt.jpg" alt=""></div>
+          <div class="body">
+            <div><p class="pre-21">Aussenwirtschaft</p><h3 class="h28">Exportmärkte sichern und Zölle abbauen</h3><p class="b19">Freihandel, Handelshemmnisse und Beratung für exportierende Firmen.</p></div>
+            <span class="btn">Mehr erfahren</span>
+          </div>
+        </div></a>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-l"><b>Desktop – Small (Colpos Text)</b><span>Breite 780 · Abstand Bild-Text 64 · Text Neutral/800</span></div>
+      <div class="stage" style="display:flex;gap:40px">
+        <a href="#" class="teaser S colpos hv"><div class="row">
+          <div class="media"><img src="img/podium.jpg" alt=""></div>
+          <div class="body">
+            <div><p class="pre-21">Veranstaltungen</p><h3 class="h28">Netzwerk pflegen am Industrietag</h3><p class="b19">Treffpunkt für Entscheidungsträger aus Industrie und Politik.</p></div>
+            <span class="btn">Mehr erfahren</span>
+          </div>
+        </div></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CARDS ================= -->
+  <section id="cards">
+    <div class="sec-h"><h2>Cards</h2><span>Figma: Cards Desktop – Swissmem</span></div>
+    <p class="sec-d">Drei Typen in drei Grössen: Default (mit Bild, optional Datum und Video), No-Media (Rahmen, ohne Bild) und Pillar (Bild mit Verlauf). Pretitle 17/140, Metadaten 14/130 in Neutral/500.</p>
+
+    <div class="stage"><div class="grid3">
+      <div class="col-h">Default</div><div class="col-h">No-Media</div><div class="col-h">Pillar</div>
+
+      <div class="row-l">S – Compact</div>
+      <div>
+        <a href="#" class="card c-s hv">
+          <div class="ct">
+            <div class="tc"><p class="pre">Veranstaltung</p><h3 class="h21">Industrietag 2027: Zukunft der Produktion</h3></div>
+            <div class="meta m14"><span>Jan 2027</span><span>Event</span></div>
+            <span class="rbtn"><svg><use href="#arrow"/></svg></span>
+          </div>
+          <div class="thumb media"><img src="img/industrietag-saal.jpg" alt=""><span class="date XS"><span class="ab">ab</span><span class="dn"><span class="d">21</span><span class="mo">Jan</span></span></span></div>
+        </a>
+        <p class="hover-note"><b>Hover:</b> Fläche zieht sich zusammen · Text und CTA schieben sich nach oben · Button Neutral/50 → Neutral/100</p>
+      </div>
+      <div>
+        <a href="#" class="card c-s hv">
+          <div class="ct">
+            <div class="tc"><p class="pre">Arbeitgeber</p><h3 class="h21">Neuer Gesamtarbeitsvertrag der MEM-Industrie</h3></div>
+            <div class="meta m14"><span>Dez 2026</span><span>Fachartikel</span><svg><use href="#audio"/></svg></div>
+            <span class="rbtn"><svg><use href="#arrow"/></svg></span>
+          </div>
+        </a>
+        <p class="hover-note"><b>Hover:</b> Fläche zieht sich zusammen · Text und CTA schieben sich nach oben · Button Neutral/50 → Neutral/100</p>
+      </div>
+      <div>
+        <a href="#" class="card c-s pill hv">
+          <div class="ct"><div class="tc"><p class="pre">Klima & Energie</p><h3 class="h21">Gemeinsam die klimaneutrale Industrie gestalten</h3></div></div>
+          <div class="thumb media"><img src="img/berge.jpg" alt=""></div>
+        </a>
+        <p class="hover-note"><b>Hover:</b> Fläche zieht sich zusammen · Text schiebt sich nach oben</p>
+      </div>
+
+      <div class="row-l">M – Normal</div>
+      <a href="#" class="card c-def M hv">
+        <div class="media"><img src="img/berge.jpg" alt=""><span class="date M"><span class="ab">ab</span><span class="dn"><span class="d">12</span><span class="mo">Jan</span></span></span><span class="play l"><svg><use href="#play"/></svg></span></div>
+        <div class="ct">
+          <div class="tx"><div class="tc"><p class="pre">Klima & Energie</p><h3 class="h21">Gemeinsam die klimaneutrale Industrie gestalten</h3></div><p class="b17">Wie Firmen ihren Energieverbrauch senken und Kosten sparen.</p></div>
+          <div class="foot"><div class="meta m14"><span>Dez 2026</span><span>Fachartikel</span><svg><use href="#audio"/></svg></div><span class="rbtn"><svg><use href="#arrow"/></svg></span></div>
+        </div>
+      </a>
+      <a href="#" class="card c-nm M hv">
+        <div class="post"><div class="tc"><p class="pre">Aussenwirtschaft</p><h3 class="h34">Bilaterale III: Der Schweizer Weg mit Europa</h3></div><p class="b17">Warum stabile Beziehungen zur EU für die Exportindustrie zentral sind.</p></div>
+        <div class="foot"><div class="meta m14"><span>Okt 2026</span><span>Fachartikel</span><svg><use href="#audio"/></svg></div><span class="rbtn"><svg><use href="#arrow"/></svg></span></div>
+      </a>
+      <a href="#" class="card c-pil M hv">
+        <div class="media"><img src="img/berge.jpg" alt=""></div><span class="shade"></span><span class="shade h"></span>
+        <div class="ct"><div class="tc"><p class="pre">Klima & Energie</p><h3 class="h34">Gemeinsam die klimaneutrale Industrie gestalten</h3></div></div>
+      </a>
+
+      <div class="row-l">L</div>
+    </div>
+    <div style="display:grid;grid-template-columns:600px 600px;gap:40px 32px;margin-top:16px;align-items:start">
+      <a href="#" class="card c-def L hv">
+        <div class="media"><img src="img/publikum.jpg" alt=""><span class="date M"><span class="ab">ab</span><span class="dn"><span class="d">12</span><span class="mo">Jan</span></span></span><span class="play l"><svg><use href="#play"/></svg></span></div>
+        <div class="ct">
+          <div class="tx"><div class="tc"><p class="pre">Weiterbildung</p><h3 class="h24">Führung in der Tech-Industrie praxisnah lernen</h3></div><p class="b17">Kurse und Lehrgänge der Swissmem Academy für Fach- und Führungskräfte.</p></div>
+          <div class="foot"><div class="meta m14"><span>Dez 2026</span><span>Fachartikel</span><svg><use href="#audio"/></svg></div><span class="rbtn"><svg><use href="#arrow"/></svg></span></div>
+        </div>
+      </a>
+      <a href="#" class="card c-nm L hv">
+        <div class="post"><div class="tc"><p class="pre">Energie</p><h3 class="h34">Versorgungssicherheit braucht alle Technologien</h3></div><p class="b17">Die Position von Swissmem zur Abstimmung über das Kernenergiegesetz.</p></div>
+        <div class="foot"><div class="meta m14"><span>Dez 2026</span><span>Medienmitteilung</span></div><span class="rbtn"><svg><use href="#arrow"/></svg></span></div>
+      </a>
+      <a href="#" class="card c-pil L hv">
+        <div class="media"><img src="img/erde-nacht.jpg" alt=""></div><span class="shade"></span><span class="shade h"></span>
+        <div class="ct"><div class="tc"><p class="pre">Digitalisierung</p><h3 class="h28">Cybersicherheit in der vernetzten Produktion</h3></div></div>
+      </a>
+    </div>
+    <p class="hover-note"><b>Hover:</b> Default: Fläche zieht sich zusammen, Text und CTA schieben sich nach oben, Button Neutral/100 · No-Media: Rahmen Neutral/100 → Neutral/200 · Pillar: Fläche zieht sich zusammen, Text schiebt sich nach oben, Verlauf bis Neutral/800 A80</p>
+    </div>
+  </section>
+
+  <!-- ================= SPOTLIGHT ================= -->
+  <section id="spotlight">
+    <div class="sec-h"><h2>Spotlight</h2><span>Figma: Cards Spotlight Desktop</span></div>
+    <p class="sec-d">Eine grosse Karte (560) neben einer Liste kleiner Karten (579) mit Trennlinie Neutral/100. Jeweils in den Typen Standard, Video und Veranstaltung.</p>
+    <div class="seg" role="tablist"><button class="on" data-t="def">Standard</button><button data-t="vid">Video</button><button data-t="ev">Veranstaltung</button></div>
+    <div class="stage"><div class="spot-wrap" id="spot"></div></div>
+    <p class="hover-note"><b>Hover:</b> Fläche zieht sich zusammen · Text und CTA schieben sich nach oben · Top-Flagge bleibt bündig in der Bildecke · Button Neutral/50 → Neutral/100</p>
+  </section>
+
+  <!-- ================= ANGEBOTE ================= -->
+  <section id="angebote">
+    <div class="sec-h"><h2>Angebote</h2><span>Figma: Cards Angebote · Typ Bildung</span></div>
+    <p class="sec-d">Fläche Neutral/50 ohne Bild, mit Kategorie-Icon, Tag und Detailzeile. Die Flagge «Exklusiv Member» sitzt oben rechts.</p>
+    <div class="stage" style="display:flex;gap:32px;align-items:flex-start">
+      <a href="#" class="card c-ang hv">
+        <span class="member"><svg class="f"><use href="#flagmember"/></svg><span><svg><use href="#logo"/></svg>Exklusiv Member</span></span>
+        <div class="in">
+          <div class="kat"><span class="k"><svg width="20" height="20"><use href="#edu"/></svg><span class="pre">Weiterbildung</span></span><span class="tag">Swissmem Academy</span></div>
+          <div class="tt"><h3 class="h24">CAS Leadership in der Tech-Industrie</h3><p class="b17">Praxisnahes Führungswissen für aktuelle Herausforderungen in der Tech-Industrie.</p></div>
+        </div>
+        <div class="det"><div><b>Nächster Start</b><span>19.9.2027</span></div><i></i><div><b>Dauer</b><span>6 Semester</span></div><i></i><div><b>Ort</b><span>Online</span></div></div>
+      </a>
+      <a href="#" class="card c-ang hv">
+        <div class="in">
+          <div class="kat"><span class="k"><svg width="20" height="20"><use href="#edu"/></svg><span class="pre">Weiterbildung</span></span><span class="tag">Swissmem Academy</span></div>
+          <div class="tt"><h3 class="h24">Lehrgang Produktionsleitung</h3><p class="b17">Prozesse planen, Teams führen und die Produktion wirtschaftlich steuern.</p></div>
+        </div>
+        <div class="det"><div><b>Nächster Start</b><span>3.3.2027</span></div><i></i><div><b>Dauer</b><span>2 Semester</span></div><i></i><div><b>Ort</b><span>Winterthur</span></div></div>
+      </a>
+    </div>
+    <p class="hover-note"><b>Hover:</b> Fläche zieht sich zusammen · Text schiebt sich nach oben · Fläche Neutral/50 → Neutral/100</p>
+  </section>
+
+  <!-- ================= MOBIL ================= -->
+  <section id="mobil">
+    <div class="sec-h"><h2>Mobil</h2><span>Viewport 393</span></div>
+    <p class="sec-d">Mobile Varianten aus «Teaser – Swissmem», «Cards Mobile – Swissmem», «Cards Spotlight» und «Cards Angebote». Auf Touch-Geräten gibt es keinen Hover. Der Zustand gilt hier nur für den Desktop-Vergleich.</p>
+    <div class="stage"><div class="mob-grid">
+      <div>
+        <div class="spec-l"><b>Teaser Large</b><span>Bild 230, Titel 28</span></div>
+        <div class="phone">
+          <a href="#" class="teaser mL hv">
+            <div class="media"><img src="img/fabrikhalle.jpg" alt=""></div>
+            <div class="body"><div><p class="pre-19">Mitgliedschaft</p><h3 class="h28">Gemeinsam stark für die Tech-Industrie</h3><p class="b17g">Gute Rahmenbedingungen, Innovation und Fachkräfte für die Branche.</p></div><span class="btn">Mehr erfahren</span></div>
+          </a>
+        </div>
+      </div>
+      <div>
+        <div class="spec-l"><b>Teaser Small</b><span>Bild 100, Titel 21</span></div>
+        <div class="phone">
+          <a href="#" class="teaser mS hv"><div class="row">
+            <div class="media"><img src="img/glasarchitektur.jpg" alt=""></div>
+            <div class="body"><div class="tx"><p class="pre-14">Innovation</p><h3 class="h21">Forschung und Industrie besser vernetzen</h3><p class="b17g">Wie Firmen von Förderprogrammen profitieren.</p></div><span class="btn s">Mehr erfahren</span></div>
+          </div></a>
+        </div>
+      </div>
+      <div>
+        <div class="spec-l"><b>Card Border M</b><span>Breite 340, Titel 21</span></div>
+        <div class="phone pad">
+          <a href="#" class="card c-mob-b hv">
+            <div class="media"><img src="img/berge.jpg" alt=""><span class="date S"><span class="ab">ab</span><span class="dn"><span class="d">12</span><span class="mo">Jan</span></span></span><span class="play m"><svg><use href="#play"/></svg></span></div>
+            <div class="ct">
+              <div class="tx"><div class="tc"><p class="pre">Klima & Energie</p><h3 class="h21">Gemeinsam die klimaneutrale Industrie gestalten</h3></div><p class="b17">Wie Firmen ihren Energieverbrauch senken.</p></div>
+              <div class="foot"><div class="meta m14"><span>Dez 2026</span><span>Fachartikel</span><svg><use href="#audio"/></svg></div><span class="rbtn"><svg><use href="#arrow"/></svg></span></div>
+            </div>
+          </a>
+        </div>
+      </div>
+      <div>
+        <div class="spec-l"><b>Card Border S · No-Media S</b><span>Titel 16</span></div>
+        <div class="phone pad" style="display:flex;flex-direction:column;gap:32px">
+          <a href="#" class="card c-mob-s hv">
+            <div class="ct"><div class="tc"><p class="pre">Weiterbildung</p><h3 class="h16">Führung in der Tech-Industrie praxisnah lernen</h3></div><div class="meta m14"><span>Dez 2026</span><span>Fachartikel</span><svg><use href="#audio"/></svg></div><span class="rbtn"><svg><use href="#arrow"/></svg></span></div>
+            <div class="thumb media"><img src="img/publikum.jpg" alt=""><span class="play s"><svg><use href="#play"/></svg></span></div>
+          </a>
+          <a href="#" class="card c-mob-nm hv">
+            <div class="tc"><p class="pre">Arbeitgeber</p><h3 class="h16">Neuer Gesamtarbeitsvertrag der MEM-Industrie</h3></div>
+            <div class="foot"><div class="meta m14"><span>Dez 2026</span><span>Fachartikel</span><svg><use href="#audio"/></svg></div><span class="rbtn"><svg><use href="#arrow"/></svg></span></div>
+          </a>
+        </div>
+      </div>
+      <div>
+        <div class="spec-l"><b>Spotlight Small</b><span>Bild 96, Titel 21</span></div>
+        <div class="phone pad" style="display:flex;flex-direction:column;gap:16px">
+          <a href="#" class="card sp-mS hv">
+            <div class="ct"><div class="tc"><p class="pre">Aussenwirtschaft</p><h3 class="h21">Bilaterale III: Der Schweizer Weg</h3></div><div class="meta m14"><span>Okt 2026</span><span>Fachartikel</span><svg><use href="#audio"/></svg></div><span class="rbtn"><svg><use href="#arrow"/></svg></span></div>
+            <div class="media"><img src="img/bundeshaus-kuppel.jpg" alt=""><span class="flag-top s"><svg><use href="#flagtop"/></svg><span>Top</span></span></div>
+          </a>
+          <a href="#" class="card sp-mS hv">
+            <div class="ct"><div class="tc"><p class="pre">Energie</p><h3 class="h21">Strommix der Zukunft</h3></div><div class="meta m14"><span>Dez 2026</span><span>Fachartikel</span></div><span class="rbtn"><svg><use href="#arrow"/></svg></span></div>
+            <div class="media"><img src="img/erde-nacht.jpg" alt=""></div>
+          </a>
+        </div>
+      </div>
+      <div>
+        <div class="spec-l"><b>Angebot</b><span>Breite 361</span></div>
+        <div class="phone pad">
+          <a href="#" class="card c-ang mob hv">
+            <span class="member"><svg class="f"><use href="#flagmember"/></svg><span><svg><use href="#logo"/></svg>Exklusiv Member</span></span>
+            <div class="in">
+              <div class="kat"><span class="k"><svg width="20" height="20"><use href="#edu"/></svg><span class="pre">Weiterbildung</span></span><span class="tag">Swissmem Academy</span></div>
+              <div class="tt"><h3 class="h24">CAS Leadership in der Tech-Industrie</h3><p class="b17">Praxisnahes Führungswissen für aktuelle Herausforderungen.</p></div>
+            </div>
+            <div class="det"><div><b>Nächster Start</b><span>19.9.2027</span></div><i></i><div><b>Dauer</b><span>6 Semester</span></div><i></i><div><b>Ort</b><span>Online</span></div></div>
+          </a>
+        </div>
+      </div>
+    </div></div>
+  </section>
+</main>
+
+<script>
+document.getElementById('force').addEventListener('change',e=>document.body.classList.toggle('force',e.target.checked));
+document.querySelectorAll('a[href="#"]').forEach(a=>a.addEventListener('click',e=>e.preventDefault()));
+
+const D={
+  def:{L:{img:'img/berge.jpg',pre:'Klima & Energie',t:'Gemeinsam die klimaneutrale Industrie gestalten',meta:['Dez 2026','Fachartikel'],audio:1},
+       S:[{img:'img/bundeshaus-kuppel.jpg',pre:'Aussenwirtschaft',t:'Bilaterale III: Der Schweizer Weg mit Europa',meta:['Okt 2026','Fachartikel'],audio:1},
+          {img:'img/fabrikhalle.jpg',pre:'Arbeitgeber',t:'Neuer Gesamtarbeitsvertrag der MEM-Industrie',meta:['Dez 2026','Medienmitteilung']},
+          {img:'img/glasarchitektur.jpg',pre:'Innovation',t:'Bürokratie belastet kleine und mittlere Firmen',meta:['Dez 2026','Fachartikel'],audio:1}]},
+  vid:{L:{img:'img/podium.jpg',pre:'Video',t:'Strommix der Zukunft: Gespräch am TecTalk',meta:['Dez 2026','Video'],play:1},
+       S:[{img:'img/industrietag-saal.jpg',pre:'Video',t:'Rückblick auf den Industrietag 2026',meta:['Sep 2026','Video'],play:1},
+          {img:'img/schweissen.jpg',pre:'Video',t:'Lernende zeigen ihren Beruf',meta:['Nov 2026','Video'],play:1},
+          {img:'img/stadt.jpg',pre:'Video',t:'Exportindustrie im Wandel',meta:['Okt 2026','Video'],play:1}]},
+  ev:{L:{img:'img/industrietag-saal.jpg',pre:'Veranstaltung',t:'Industrietag 2027: Zukunft der Produktion',meta:['Veranstaltung'],date:['ab','21','Jan']},
+       S:[{img:'img/publikum.jpg',pre:'Weiterbildung',t:'Informationsabend Swissmem Academy',meta:['Veranstaltung'],date:['','4','Feb']},
+          {img:'img/podium.jpg',pre:'Netzwerk',t:'Generalversammlung der Fachgruppen',meta:['Veranstaltung'],date:['ab','17','Mär']},
+          {img:'img/bundeshaus-abend.jpg',pre:'Politik',t:'Sessionsanlass im Bundeshaus',meta:['Veranstaltung'],date:['','9','Mär']}]}
+};
+const dt=(d,s)=>`<span class="date ${s}">${d[0]?`<span class="ab">${d[0]}</span>`:''}<span class="dn"><span class="d">${d[1]}</span><span class="mo">${d[2]}</span></span></span>`;
+const meta=c=>`<div class="meta m14">${c.meta.map(m=>`<span>${m}</span>`).join('')}${c.audio?'<svg><use href="#audio"/></svg>':''}</div>`;
+const rb='<span class="rbtn"><svg><use href="#arrow"/></svg></span>';
+function spot(t){
+  const {L,S}=D[t];
+  document.getElementById('spot').innerHTML=
+   `<a href="#" class="card sp-L hv"><div class="media"><img src="${L.img}" alt="">${L.date?dt(L.date,'M'):''}${L.play?'<span class="play l"><svg><use href="#play"/></svg></span>':''}</div>
+     <div class="ct"><div class="tc"><p class="pre">${L.pre}</p><h3 class="h34">${L.t}</h3></div><div class="foot">${meta(L)}${rb}</div></div></a>
+    <div class="sp-list">${S.map((c,i)=>`<a href="#" class="card sp-S hv"><div class="ct"><div class="tc"><p class="pre">${c.pre}</p><h3 class="h24">${c.t}</h3></div><div class="foot">${meta(c)}${rb}</div></div>
+     <div class="media"><img src="${c.img}" alt="">${c.date?dt(c.date,'S'):''}${c.play?'<span class="play s"><svg><use href="#play"/></svg></span>':''}${i===0?'<span class="flag-top"><svg><use href="#flagtop"/></svg><span>Top</span></span>':''}</div></a>`).join('')}</div>`;
+  document.querySelectorAll('#spot a').forEach(a=>a.addEventListener('click',e=>e.preventDefault()));
+}
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x===b));spot(b.dataset.t)}));
+spot('def');
+</script>
+</body>
+</html>
